@@ -13,7 +13,7 @@ RULES = {
     "Round.cs": [r"Duration\s*=\s*1200\b", r"Night\s*=\s*1290\b", r"Close\s*=\s*1440\b",
                  r"Start\s*=\s*1080\b", r"ClassMinutes\s*=\s*30\b", r"Attendance\[slot,room\]>=6",
                  r"Begin\(Mode\.Lesson,room,10,", r"1080,1115,1150,1185,1220,1255"],
-    "CampusGame.cs": [r"GetKey\(KeyCode\.J\)", r"CommitSkillWheel\("],
+    "CampusGame.cs": [r"Bindings\.Held\(KeyCode\.J\)", r"CommitSkillWheel\("],
     "Combat.cs": [r"StepChalks\(", r"Attack\(48,\.5f,9\.5f,25\)", r"p\.rescuable=!p\.round\.IsNight"],
     "CharacterRig.cs": [r"ActorRole\b", r"PlayerAlly", r"PlayerEnemy"],
     "Editor/CampusCastCheck.cs": [r"BNU CAST PASS"],

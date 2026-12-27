@@ -28,20 +28,20 @@ namespace Bnu
 #if !MIDNIGHT_SERVER
         public static Command FromKeys(float yaw,float pitch){
             int b=0;
-            if(Input.GetKeyDown(KeyCode.F))b|=Ride;
-            if(Input.GetKeyDown(KeyCode.Space))b|=Jump;
-            if(Input.GetKey(KeyCode.LeftShift))b|=Run;
-            if(Input.GetKey(KeyCode.E))b|=Study;
-            if(Input.GetKeyDown(KeyCode.E))b|=Use;
-            if(Input.GetKeyDown(KeyCode.R))b|=Next;
-            if(Input.GetMouseButton(0))b|=Hit;
-            if(Input.GetMouseButton(1))b|=Throw;
-            if(Input.GetKeyDown(KeyCode.Alpha1))b|=One;
-            if(Input.GetKeyDown(KeyCode.Alpha2))b|=Two;
-            if(Input.GetKeyDown(KeyCode.Alpha3))b|=Three;
-            if(Input.GetKeyDown(KeyCode.Alpha4))b|=Four;
-            if(Input.GetKeyDown(KeyCode.C))b|=Drink;
-            return new Command{x=Input.GetAxisRaw("Horizontal"),z=Input.GetAxisRaw("Vertical"),
+            if(Bindings.Down(KeyCode.F))b|=Ride;
+            if(Bindings.Down(KeyCode.Space))b|=Jump;
+            if(Bindings.Held(KeyCode.LeftShift))b|=Run;
+            if(Bindings.Held(KeyCode.E))b|=Study;
+            if(Bindings.Down(KeyCode.E))b|=Use;
+            if(Bindings.Down(KeyCode.R))b|=Next;
+            if(Bindings.Held(KeyCode.Mouse0))b|=Hit;
+            if(Bindings.Held(KeyCode.Mouse1))b|=Throw;
+            if(Bindings.Down(KeyCode.Alpha1))b|=One;
+            if(Bindings.Down(KeyCode.Alpha2))b|=Two;
+            if(Bindings.Down(KeyCode.Alpha3))b|=Three;
+            if(Bindings.Down(KeyCode.Alpha4))b|=Four;
+            if(Bindings.Down(KeyCode.C))b|=Drink;
+            return new Command{x=Bindings.Axis(KeyCode.D,KeyCode.A),z=Bindings.Axis(KeyCode.W,KeyCode.S),
                 yaw=yaw,pitch=pitch,buttons=b|Look};
         }
 #endif
@@ -124,7 +124,7 @@ namespace Bnu
                 int i=Nearest(map);
                 if(i>=0){
                     ride=i;map.bikes[i].rider=id;pos=map.bikes[i].pos;yaw=map.bikes[i].yaw;
-                    study=0;Tell("W S 加减速   A D 转向   鼠标环顾   F 下车",2.8f);
+                    study=0;Tell("已上车",2.8f);
                 }
             }
             if(ride<0)return false;

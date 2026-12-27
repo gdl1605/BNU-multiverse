@@ -5,24 +5,20 @@ namespace Bnu
     public sealed partial class CampusGame
     {
         Font font;
-        GUIStyle text,btnStyle,primaryBtnStyle,fieldStyle;
+        GUIStyle text,btnStyle,fieldStyle;
+        static readonly Color Veil=new Color(.004f,.009f,.019f,.955f),Highlight=new Color(1,1,1,.064f);
+        static Color Letter(Color c)=>new Color(1,1,1,c.a);
         static readonly Color Ink=new Color(.009f,.011f,.014f,.88f),InkDeep=new Color(.006f,.008f,.01f,.89f),
             InkSoft=new Color(.006f,.007f,.01f,.52f),BorderCol=new Color(1,1,1,.18f),
-            Fog=new Color(.76f,.78f,.8f),Mint=new Color(.95f,.67f,.05f),
+            Fog=new Color(1,1,1,.72f),Mint=new Color(.95f,.67f,.05f),
             PubgTeal=new Color(.29f,.8f,.96f),Gold=new Color(1f,.72f,.15f),
-            ZoneBlue=new Color(.24f,.64f,.96f),Danger=new Color(1,.28f,.19f),White=new Color(.98f,.98f,.955f);
+            ZoneBlue=new Color(.24f,.64f,.96f),Danger=new Color(1,.28f,.19f),White=Color.white;
         static readonly string[] ShortLabels={"教二","教四","教八","教十","前主楼","东门","图书馆","教三","杏坛","学八","总务","生实"};
         float width;
 
         void EnsureStyles(){
             if(text==null)text=new GUIStyle(GUI.skin.label){font=font,clipping=TextClipping.Clip,padding=new RectOffset()};
             if(btnStyle==null)btnStyle=new GUIStyle(GUI.skin.button){font=font,fontSize=15};
-            if(primaryBtnStyle==null){
-                primaryBtnStyle=new GUIStyle(GUI.skin.button){font=font,fontSize=19,fontStyle=FontStyle.Bold};
-                primaryBtnStyle.normal.textColor=InkDeep;
-                primaryBtnStyle.hover.textColor=InkDeep;
-                primaryBtnStyle.active.textColor=InkDeep;
-            }
             if(fieldStyle==null)fieldStyle=new GUIStyle(GUI.skin.textField){font=font,fontSize=17,alignment=TextAnchor.MiddleLeft};
         }
         void Box(float x,float y,float w,float h,Color c){
@@ -42,23 +38,23 @@ namespace Bnu
             Box(x,y,3,h,accent);
         }
         void Label(float x,float y,float w,string s,int size,Color c,bool center=false){
-            text.normal.textColor=c;text.fontSize=size;
+            text.normal.textColor=Letter(c);text.wordWrap=false;text.fontSize=size;
             text.alignment=center?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
             GUI.Label(new Rect(x,y,w,size+10),s,text);
         }
         void ShadowLabel(float x,float y,float w,string s,int size,Color c,bool center=false){
-            text.fontSize=size;
+            text.wordWrap=false;text.fontSize=size;
             text.alignment=center?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
             text.normal.textColor=new Color(0,0,0,.78f);
             GUI.Label(new Rect(x+1,y+1,w,size+10),s,text);
-            text.normal.textColor=c;
+            text.normal.textColor=Letter(c);
             GUI.Label(new Rect(x,y,w,size+10),s,text);
         }
         void RightLabel(float x,float y,float w,string s,int size,Color c){
-            text.fontSize=size;text.alignment=TextAnchor.MiddleRight;
+            text.wordWrap=false;text.fontSize=size;text.alignment=TextAnchor.MiddleRight;
             text.normal.textColor=new Color(0,0,0,.75f);
             GUI.Label(new Rect(x+1,y+1,w,size+10),s,text);
-            text.normal.textColor=c;
+            text.normal.textColor=Letter(c);
             GUI.Label(new Rect(x,y,w,size+10),s,text);
         }
         void Center(float y,string s,int size,Color c)=>ShadowLabel(0,y,width,s,size,c,true);
@@ -91,12 +87,12 @@ namespace Bnu
                 float delta=Mathf.DeltaAngle(me.yaw,bearing),x=cx+delta*3.15f;
                 float fade=Mathf.Clamp01((82-Mathf.Abs(delta))*.06f);
                 bool major=bearing%15==0,cardinal=bearing%45==0;
-                Color tint=bearing==0?Gold:White;tint.a=fade;
+                Color tint=White;tint.a=fade;
                 if(major)ShadowLabel(x-19,cardinal?9:12,38,cardinal?headings[bearing/45]:bearing.ToString(),cardinal?15:11,tint,true);
                 Box(x,35,1,major?8:4,new Color(1,1,1,fade*(major?.85f:.51f)));
             }
-            for(int i=0;i<6;i++)Box(cx-6+i,6+i,12-2*i,1,Gold);
-            Box(cx-1,34,2,13,Gold);
+            for(int i=0;i<6;i++)Box(cx-6+i,6+i,12-2*i,1,White);
+            Box(cx-1,34,2,13,White);
             if(Match.IsNight){
                 Vector3 to=Doors[5]-Position;
                 float d=Mathf.DeltaAngle(me.yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
@@ -113,9 +109,9 @@ namespace Bnu
             }
             RightLabel(r-86,12,86,Round.Clock(Match.Minute),24,White);
             RightLabel(r-210,45,210,phase,13,Match.IsNight?Gold:White);
-            if(!Connected)ShadowLabel(24,18,250,Match.Admin?"TAB    全校课表":"TAB    课表",13,Fog);
+            ShadowLabel(24,18,250,Key(KeyCode.Tab)+(Match.Admin?"   全校课表":"   课表"),14,White);
         }
-        void DrawBottomVitals(float hp,float stamina,float mathCD){
+        void DrawBottomVitals(float hp,float stamina){
             float cx=width*.5f,x=cx-148;
             Box(x-1,662,298,15,InkSoft);
             Box(x,663,296*Mathf.Clamp01(hp*.01f),13,hp<35?Danger:White);
@@ -125,7 +121,7 @@ namespace Bnu
                 Box(x,656,296*stamina*.01f,4,me.exhausted?Danger:Gold);
             }
             if(hp<99.9f)RightLabel(x-55,653,48,Mathf.CeilToInt(hp).ToString(),17,White);
-            string sub=me.stained?"前往教三楼领取咖啡":me.cup?"C  饮用咖啡":me.exhausted?"体力耗尽":me.coffee>0?"咖啡   "+Mathf.CeilToInt(me.coffee)+" s":Match.Level[0]>0?(mathCD<=0?"长按 J   技能轮盘":"数学分析冷却   "+Mathf.CeilToInt(mathCD)+" s"):"";
+            string sub=me.stained?"去教三楼":me.cup?Key(KeyCode.C)+"  喝咖啡":me.exhausted?"体力耗尽":me.coffee>0?"咖啡   "+Mathf.CeilToInt(me.coffee)+" s":"";
             if(sub!="")Center(681,sub,13,Gold);
         }
         Camera miniCam;
@@ -234,7 +230,7 @@ namespace Bnu
             ShadowLabel(mx,my-37,108,Match.IsNight?"东门撤离中":"距东门开放",12,White);
             RightLabel(mx+ms-76,my-43,76,(left/60)+":"+(left%60).ToString("00"),21,Match.IsNight?Gold:White);
             GUI.BeginGroup(new Rect(mx,my,ms,ms));
-            if(miniTex)GUI.DrawTexture(new Rect(0,0,ms,ms),miniTex,ScaleMode.StretchToFill,false);
+            if(miniTex){GUI.DrawTexture(new Rect(0,0,ms,ms),miniTex,ScaleMode.StretchToFill,false);Box(0,0,ms,ms,InkSoft);}
             else Box(0,0,ms,ms,InkDeep);
             for(int i=-2;i<=2;i++){
                 Box(c+(i*100-px%100)*scale,0,1,ms,new Color(1,1,1,.10f));
@@ -278,19 +274,25 @@ namespace Bnu
             Box(c-4.5f,c-4.5f,9f,9f,InkDeep);
             Box(c-3.5f,c-3.5f,7f,7f,Gold);
             ShadowLabel(ms-24,0,24,"N",13,White,true);
-            ShadowLabel(5,ms-21,76,"M 大地图",11,Gold);
+            ShadowLabel(5,ms-21,125,Key(KeyCode.M)+"  地图",11,Gold);
             GUI.EndGroup();
             Frame(mx,my,ms,ms,new Color(1,1,1,.57f));
         }
         void DrawBigMap(){
             float h=Screen.height*width/Screen.width;
-            Box(0,0,width,h,new Color(.015f,.018f,.024f,.86f));
-            float mapSz=560f,pw=mapSz+24f,ph=mapSz+92f;
-            float px=(width-pw)*.5f,py=(720f-ph)*.5f;
-            Card(px,py,pw,ph,Gold);
-            float zoomMag=240f/bigMapOrtho;
-            Label(px+16,py+12,240,"北师大海淀校园  ·  大地图",18,White);
-            Label(px+242,py+15,96,"缩放 "+zoomMag.ToString("0.0")+"×",14,Gold);
+            Box(0,0,width,h,Veil);
+            float mapSz=580f,pw=mapSz+24f,ph=mapSz+92f;
+            float px=width/2-115,py=(720f-ph)*.5f;
+            float left=width/2-459;
+            Label(left,104,310,"北京师范大学    /    海淀校园",14,Fog);
+            Label(left,144,310,"校园地图",36,White);
+            Label(left,247,310,"当前时间",16,Fog);
+            RightLabel(left,247,256,Round.Clock(Match.Minute),16,White);
+            Box(left,287,256,1,BorderCol);
+            Label(left,305,310,Match.IsNight?"封校":"东门开放",16,Fog);
+            RightLabel(left,305,256,Match.IsNight?"00:00":"21:30",16,White);
+            Label(left,610,280,Key(KeyCode.M)+"    返回",16,White);
+            Label(px+12,py+12,240,"缩放   "+(240f/bigMapOrtho).ToString("0.0")+"×",14,White);
             if(GUI.Button(new Rect(px+pw-268,py+10,36,28),"-",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*1.28f,70f,460f);bigMapDirty=true;}
             if(GUI.Button(new Rect(px+pw-226,py+10,36,28),"+",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*0.78f,70f,460f);bigMapDirty=true;}
             if(GUI.Button(new Rect(px+pw-184,py+10,54,28),"定位",btnStyle)){bigMapCenter=new Vector2(Mathf.Clamp(Position.x,-710f,176f),Mathf.Clamp(Position.z,-55f,748f));bigMapOrtho=200f;bigMapDirty=true;}
@@ -319,7 +321,7 @@ namespace Bnu
             float c=mapSz*0.5f,scale=mapSz/(bigMapOrtho*2f);
             float cx=bigMapCenter.x,cz=bigMapCenter.y;
             GUI.BeginGroup(mapRect);
-            if(bigMapTex)GUI.DrawTexture(new Rect(0,0,mapSz,mapSz),bigMapTex,ScaleMode.StretchToFill,false);
+            if(bigMapTex){GUI.DrawTexture(new Rect(0,0,mapSz,mapSz),bigMapTex,ScaleMode.StretchToFill,false);Box(0,0,mapSz,mapSz,new Color(.01f,.02f,.03f,.38f));}
             else Box(0,0,mapSz,mapSz,InkDeep);
 
             // 100m campus coordinate grid
@@ -398,7 +400,7 @@ namespace Bnu
             GUI.EndGroup();
             Frame(mapRect.x,mapRect.y,mapRect.width,mapRect.height,new Color(1,1,1,.45f));
 
-            Label(px+16,py+ph-34,pw-32,"滚轮 / ± 缩放   ·   左键拖拽平移   ·   青点=停车点   ·   再次按 M 关闭",13,Fog,true);
+            Label(px+16,py+ph-34,pw-32,"滚轮缩放     /     拖动平移     /     青点为停车点",13,Fog,true);
         }
         void DrawSquadStrip(){
             if(!Connected)return;
@@ -407,7 +409,7 @@ namespace Bnu
             foreach(var q in players){
                 if(q.team!=me.team)continue;
                 sy-=31;idx++;
-                Box(23,sy+3,18,18,q==me?Gold:PubgTeal);
+                Frame(23,sy+3,18,18,White);
                 Label(23,sy+1,18,idx.ToString(),12,InkDeep,true);
                 ShadowLabel(48,sy-5,122,"P"+(q.id+1)+(q==me?" (你)":""),13,White);
                 Box(48,sy+17,137,5,InkSoft);
@@ -423,54 +425,28 @@ namespace Bnu
             EnsureStyles();
             if(!campusReady){DrawLoadingScreen();return;}
             if(Match==null)return;
-            float flash=me.flash,hp=me.health,stamina=me.energy,toastTime=me.timeLeft,study=me.study,mathCD=me.math,observe=me.observe,forecast=me.forecast;
+            float flash=me.flash,hp=me.health,stamina=me.energy,toastTime=me.timeLeft,study=me.study,observe=me.observe,forecast=me.forecast;
             string toast=me.toast,prompt=me.prompt;
             if(menu){Lobby(Screen.height/k);return;}
             if(paused||Match.Finished){
-                if(!menu)Box(0,0,width,Screen.height/k,new Color(.03f,.035f,.042f,.55f));
-                Card(48,66,512,586,Gold);
-                Label(84,96,440,"海淀校园",14,Gold);
-                string title=menu?"午夜之前":paused?"暂时休息":Match.State==Mode.Escaped?"成功撤离":Match.State==Mode.LockedOut?"午夜封校":me.rescuable&&Connected?"等待救援":"阵亡";
-                Label(82,134,464,title,48,Match.State==Mode.Escaped?Gold:White);
-                string subLine=Match.Finished
-                    ?(Match.State==Mode.Escaped?"平安离校  ·  于 "+Round.Clock(Match.Minute)+" 从东门成功撤离":"离场时间  "+Round.Clock(Match.Minute)+"  ·  夜间波次  "+Wave)
-                    :"搜集课表、习得技能、躲避追捕。21:30 后自东门撤离。";
-                Label(84,214,448,subLine,16,Gold);
-                Box(84,248,440,1,BorderCol);
-                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互/听课/撤离    Tab  课表    M  缩放校园大地图","F  骑车/下车 (AD转向 鼠标环顾)    1-4  切换装备   R  换弹/换书","长按 J  技能轮盘 (鼠标/滚轮切换)    C  喝咖啡    右键  瞄准/投书"};
-                for(int i=0;i<lines.Length;i++)Label(84,268+34*i,448,lines[i],15,Fog);
-
-                // Live mouse sensitivity slider
-                Box(84,414,440,1,BorderCol);
-                Label(84,428,220,"鼠标视角灵敏度  "+mouseSens.ToString("0.00"),14,White);
-                mouseSens=GUI.HorizontalSlider(new Rect(274,434,250,20),mouseSens,0.35f,2.4f);
-
-                if(paused){
-                    var prevBg=GUI.backgroundColor;GUI.backgroundColor=Gold;
-                    if(GUI.Button(new Rect(84,468,440,48),"继续游戏 (Enter)",primaryBtnStyle)){paused=false;Lock();}
-                    GUI.backgroundColor=prevBg;
-                    if(Shareable){
-                        if(GUI.Button(new Rect(84,524,214,40),"复制邀请链接 (F9)",btnStyle))CopyCurrentShareUrl();
-                        if(GUI.Button(new Rect(310,524,214,40),"离开房间 (F10)",btnStyle))BackToMenu("已退出联机");
-                    }else if(Connected){
-                        if(GUI.Button(new Rect(84,524,440,40),"离开联机 (F10)",btnStyle))BackToMenu("已退出联机");
-                    }
-                }else if(Match.Finished){
-                    if(Connected){
-                        if(OnlineConnected && GUI.Button(new Rect(84,468,440,42),"复制邀请链接 (F9)",btnStyle))CopyCurrentShareUrl();
-                        if(GUI.Button(new Rect(84,518,440,48),"离开联机 (F10)",btnStyle))BackToMenu("已退出联机");
-                    }else{
-                        var prevBg=GUI.backgroundColor;GUI.backgroundColor=Gold;
-                        if(GUI.Button(new Rect(84,488,440,54),"返回大厅 (Enter)",primaryBtnStyle)){Restart();menu=true;Release();}
-                        GUI.backgroundColor=prevBg;
-                    }
+                if(settings&&!Match.Finished){DrawControls(0);return;}
+                Box(0,0,width,Screen.height/k,Veil);
+                float x=width*.112f;
+                Label(x,94,440,"北京师范大学    /    海淀校园",15,Fog);
+                string title=!Match.Finished?(Connected?"游戏菜单":"暂停"):Match.State==Mode.Escaped?"成功撤离":Match.State==Mode.LockedOut?"午夜封校":me.rescuable&&Connected?"等待救援":"阵亡";
+                Label(x,147,536,title,48,White);
+                Label(x,237,536,Round.Clock(Match.Minute)+"     /     "+(Match.IsNight?"第 "+Wave+" 波":"21:30 东门开放"),17,White);
+                if(!Match.Finished){
+                    if(Tap(x,320,312,48,"继续游戏     Enter",Highlight,White,18)){paused=false;Lock();}
+                    if(Tap(x,379,312,48,"按键设置",Highlight,White,18))settings=true;
                 }
-
-                string footer=Shareable?"房间 "+activeRoomCode+"  /  F9 复制链接  F10 退出":Connected?"局域网联机中  /  F10 退出":"20 分钟整局  /  校园实景  Xiang-Sanshan";
-                Label(84,578,440,footer,13,Fog);
-#if UNITY_EDITOR
-                Label(84,604,440,"单机  F4 杏坛路   F5 教三楼   F6 课   F7 夜   F8 东门",13,Gold);
-#endif
+                if(Connected){
+                    if(Shareable&&Tap(x,438,312,48,"复制邀请     F9",Highlight,White))CopyCurrentShareUrl();
+                    if(Tap(x,497,312,48,"离开房间     F10",Highlight,White))BackToMenu("已退出联机");
+                    Label(x,588,500,Shareable?"房间   "+activeRoomCode:"局域网联机",14,Fog);
+                }else if(Match.Finished&&Tap(x,438,312,48,"返回大厅     Enter",Highlight,White)){
+                    Restart();menu=true;Release();
+                }
                 if(toastTime>0 && !menu){Card(width/2-230,16,460,34,Gold);Center(20,toast,14,Gold);}
                 if(!Map.AllChunksLoaded) Label(width-260,684,240,$"外围建筑加载中 {Map.LoadedChunks}/{Map.TotalChunks}",12,Fog);
                 return;
@@ -514,26 +490,24 @@ namespace Bnu
             DrawCompass();
             DrawTopRightBadges();
             DrawKit();
-            DrawBottomVitals(hp,stamina,mathCD);
+            DrawBottomVitals(hp,stamina);
             DrawSquadStrip();
             DrawSkillsDock();
             DrawMinimap();BikeHud();
-            if(skillWheelOpen)DrawSkillWheel();
+            if(skillWheelOpen){DrawSkillWheel();return;}
 
-            if(toastTime>0){Center(88,toast,15,White);}
+            if(toastTime>0&&!toast.EndsWith("换弹中…"))Center(88,toast,15,White);
             if(prompt!=""){
-                float pw=Mathf.Min(455,62+prompt.Length*15f),px=(width-pw)*0.5f,py=534f;
-                Box(px,py,pw,38,new Color(.05f,.055f,.065f,.84f));
-                
-                Box(px+8,py+7,26,24,White);
-                Label(px+8,py+5,26,"E",15,InkDeep,true);
-                Label(px+44,py+6,pw-52,prompt.StartsWith("[E]")?prompt.Substring(3).TrimStart():prompt,15,White);
+                string hint=prompt.Replace("[E]",Key(KeyCode.E)+"  ").Replace("[R]",Key(KeyCode.R)+"  ").Replace("长按 E ","长按 "+Key(KeyCode.E)+" ");
+                float pw=Mathf.Min(620,40+hint.Length*15f);
+                Box((width-pw)*.5f,532,pw,38,Ink);
+                Center(538,hint,15,White);
             }
             if(study>0){
                 Box(width/2-184,576,368,6,InkDeep);
                 Box(width/2-184,576,368*study/StudyDuration,6,Gold);
             }
-            if(!Map.AllChunksLoaded) RightLabel(width-224,322,204,$"外围建筑 {Map.LoadedChunks}/{Map.TotalChunks}",11,Fog);
+            if(!Map.AllChunksLoaded) RightLabel(width-224,245,204,$"外围建筑 {Map.LoadedChunks}/{Map.TotalChunks}",11,Fog);
 
             if(me.selfStun>0f){
                 Box(width/2-185,432,370,40,new Color(.26f,.06f,.05f,.88f));
@@ -551,144 +525,156 @@ namespace Bnu
                 Center(488,msg,17,Gold);
             }
         }
+        string SkillName(int i)=>i==3?"Claude 优惠":Round.Skills[i];
+        string SkillState(int i){
+            if(Match.Level[i]==0)return "未习得";
+            float cooldown=i==0?me.math:i==1?me.bioCd:i==4?me.aiCd:0;
+            if(cooldown>.05f)return Mathf.CeilToInt(cooldown)+" s";
+            switch(i){
+                case 0:return "就绪";
+                case 1:return Match.Level[3]>0?"生地楼":"需英语";
+                case 2:return me.copiedSkill>=0?"已复制":"观摩";
+                case 3:return "被动";
+                case 4:return Match.Boost>=3?"满级":Match.Tokens+" / "+(Match.Level[3]>0?3:5);
+                default:return "仰望";
+            }
+        }
         void DrawSchedule(){
-            float pw=880,ph=540;
-            float x=(width-pw)/2f,y=88;
-            Box(0,0,width,Screen.height*width/Screen.width,new Color(.035f,.040f,.048f,.82f));
-            Card(x,y,pw,ph,Gold);
-            Label(x+26,y+18,460,"课表    "+Round.Clock(Match.Minute),22,White);
-            Box(x+pw-152,y+20,126,26,new Color(1,1,1,.10f));
-            Label(x+pw-152,y+19,126,"松开 TAB 关闭",13,Gold,true);
-            Box(x+26,y+56,pw-52,1,BorderCol);
-
-            // Left Column: Course Schedule Table
-            float lx=x+26,ly=y+70,lw=520;
-            Label(lx,ly,lw,Match.Admin?"全校课表（教务处已解锁）":"已获取课表（拾取金色纸张或前往前主楼解锁）",14,Gold);
-            for(int i=0;i<4;i++)Label(lx+114+i*101,ly+32,98,Round.Rooms[i],14,White,true);
+            Box(0,0,width,720,Veil);
+            float x=width/2-496,skills=x+483,gear=x+778;
+            string phase=Match.IsNight?"夜间":Match.Slot<0?"课间":"第 "+(Match.Slot+1)+" 节课";
+            Label(x,65,480,phase+"    "+Round.Clock(Match.Minute),35,White);
+            RightLabel(gear,76,214,"松开 "+Key(KeyCode.Tab)+" 返回",15,Fog);
+            Label(x,152,440,Match.Admin?"全校课表":"课表",23,White);
+            Label(skills,152,266,"课程技能",23,White);
+            Label(gear,152,214,"随身装备",23,White);
+            Box(x,198,451,1,BorderCol);
+            Label(x+9,205,72,"上课",13,Fog);
+            for(int i=0;i<4;i++)Label(x+79+i*93,205,93,Round.Rooms[i],13,Fog,true);
             for(int s=0;s<Round.Starts.Length;s++){
-                float ry=ly+62+s*40;
-                bool active=s==Match.Slot;
-                Box(lx,ry,lw,34,active?new Color(.34f,.24f,.04f,.90f):new Color(.10f,.11f,.13f,.88f));
-                if(active)Box(lx,ry,3,34,Gold);
-                Label(lx+10,ry+4,104,Round.Clock(Round.Starts[s])+"–"+Round.Clock(Round.Starts[s]+Round.ClassMinutes),13,active?Gold:White);
+                float y=237+s*52;
+                if(s==Match.Slot){Box(x,y,451,52,Highlight);Box(x,y,3,52,White);}
+                Color tint=Match.Minute>=Round.Starts[s]+Round.ClassMinutes?Fog:White;
+                Box(x,y,451,1,BorderCol);
+                Label(x+9,y+14,68,Round.Clock(Round.Starts[s]),15,tint);
                 for(int i=0;i<4;i++){
                     Course c=Match.Schedule[s,i];
-                    bool known=Match.Admin||Match.Papers.Contains(i)||Match.Identity[s]==i;
-                    Label(lx+114+i*101,ry+4,98,known?Round.Names[(int)c]+(i==Match.Identity[s]?" *":""):"—",13,known&&Round.Strong(c)?Gold:(known?White:Fog),true);
+                    bool mine=Match.Identity[s]==i;
+                    bool known=Match.Admin||Match.Papers.Contains(i)||mine;
+                    string title=known?Round.Names[(int)c]+(mine?" *":""):"—";
+                    Label(x+79+i*93,y+14,93,title,14,tint,true);
                 }
             }
-            Label(lx,ly+312,lw,"* 你的身份课表  ·  金色课程附近有更多班委巡逻",13,Gold);
-            Label(lx,ly+338,lw,"余额  "+me.cash+"      学生卡  "+(IsRemoteClient?me.cardCount:me.cards.Count),14,White);
-
-            // Vertical divider
-            Box(x+566,y+70,1,ph-94,BorderCol);
-
-            // Right Column: Skills & Tactical Gear Status
-            float rx=x+586,ry0=y+70,rw=268;
-            Label(rx,ry0,rw,"技能 · 长按 J 轮盘 · Token "+Match.Tokens+(Match.Boost>0?" · Lv."+Match.Boost:""),13,Gold);
-            string[] skillTags={"轮盘","生实","轮盘","被动","轮盘","仰望"};
+            Label(x,564,445,"*  我的课程",13,Fog);
+            Label(x,607,460,"余额  "+me.cash+"      学生卡  "+(IsRemoteClient?me.cardCount:me.cards.Count)+"      Token  "+Match.Tokens,16,White);
             for(int i=0;i<6;i++){
-                int l=Match.Level[i];
-                float sy=ry0+34+i*42;
-                Box(rx,sy,rw,34,l>0?new Color(.16f,.15f,.11f,.92f):new Color(.09f,.10f,.12f,.82f));
-                Box(rx,sy,3,34,l>0?Gold:new Color(1,1,1,.14f));
-                Label(rx+12,sy+4,rw-20,(l>0?"●  ":"○  ")+"["+skillTags[i]+"] "+Round.Skills[i]+(l==1?" · 弱":""),13,l>0?White:Fog);
+                float y=198+i*59;
+                Color tint=Match.Level[i]>0?White:Fog;
+                Box(skills,y,260,1,BorderCol);
+                SkillIcon(i,skills+12,y+29,tint);
+                Label(skills+38,y+4,145,SkillName(i),16,tint);
+                Label(skills+38,y+28,145,Round.Names[i]+(Match.Level[i]==1?"   弱化":""),12,Fog);
+                RightLabel(skills+160,y+15,99,SkillState(i),14,tint);
             }
-            Label(rx,ry0+296,rw,"当前装备状态",14,Gold);
-            Box(rx,ry0+326,rw,72,new Color(.09f,.10f,.12f,.86f));
-            Frame(rx,ry0+326,rw,72,BorderCol);
-            string critStr=me.critterKind>=0?Students.CritterNames[Mathf.Clamp(me.critterKind,0,3)]+"("+me.critterMag+")":"无";
-            Label(rx+12,ry0+334,rw-20,"粉笔 ×"+me.ammo+"  笔:"+(me.pen?"有":"无")+"  书:"+(me.bookOwned?"有":"无")+"  小怪:"+critStr,13,White);
-            Label(rx+12,ry0+362,rw-20,me.coffee>0?"咖啡增益 "+Mathf.CeilToInt(me.coffee)+"s":(me.cup?"随身咖啡已备好（按 C）":"无状态增益"),13,Gold);
+            for(int i=0;i<4;i++){
+                Item item=i==3?Item.Critter:(Item)(i+1);
+                float y=198+i*59;
+                Box(gear,y,214,1,BorderCol);
+                ItemIcon(gear+3,y+18,item,Owned(item)?White:Fog);
+                Label(gear+42,y+15,116,KitName(item),16,Owned(item)?White:Fog);
+                RightLabel(gear+157,y+15,55,Owned(item)?KitCount(item):"—",16,White);
+            }
+            Box(gear,434,214,1,BorderCol);
+            Label(gear,449,200,"咖啡",16,White);
+            RightLabel(gear,449,214,me.coffee>0?Mathf.CeilToInt(me.coffee)+" s":me.cup?"可饮用":"—",16,White);
         }
-        static readonly string[] SkillHotkeys={"轮盘","生实","轮盘","被动","轮盘","仰望"};
-        static readonly string[] SkillShort={"眩晕","美金","身教","Claude","AI强化","天象"};
         void DrawSkillsDock(){
-            float x=22f,y=Connected?456f:656f;
-            Box(x,y,92,38,skillWheelOpen?new Color(.34f,.24f,.04f,.94f):InkSoft);
-            Frame(x,y,92,38,skillWheelOpen?Gold:BorderCol);
-            Label(x+4,y+2,84,"长按 J",11,Gold,true);
-            Label(x+4,y+17,84,"技能轮盘",12,White,true);
-            x+=98f;
-            for(int i=0;i<6;i++){
-                if(Match.Level[i]<=0)continue;
-                int aiCost=Match.Level[3]>0?3:5;
-                bool ready=i==0?me.math<=0.05f:i==1?(Match.Level[3]>0&&me.bioCd<=0.05f):i==2?me.copiedSkill>=0:i==4?(Match.Boost<3&&Match.Tokens>=aiCost&&me.aiCd<=0.05f):true;
-                Box(x,y,74,38,ready?new Color(.14f,.13f,.08f,.88f):InkSoft);
-                Frame(x,y,74,38,ready?Gold:BorderCol);
-                Label(x+5,y+2,32,SkillHotkeys[i],11,ready?Gold:Fog);
-                if(i==4)RightLabel(x+26,y+2,43,"×"+Match.Tokens,11,Match.Tokens>=aiCost?Gold:Danger);
-                else if(i==2&&me.copiedSkill>=0)RightLabel(x+24,y+2,45,"可复制",10,PubgTeal);
-                string sub=i==0&&me.math>0.05f?(Mathf.CeilToInt(me.math)+"s"):i==1&&me.bioCd>0.05f?(Mathf.CeilToInt(me.bioCd)+"s"):i==4&&Match.Boost>=3?"已满级":SkillShort[i];
-                Label(x+4,y+17,66,sub,12,ready?White:Fog,true);
-                x+=79f;
+            float y=Connected?408:647;
+            string math=Match.Level[0]>0?"    眩晕 "+SkillState(0):"";
+            ShadowLabel(24,y,324,Key(KeyCode.J)+"    技能轮盘"+math,15,White);
+            if(Match.Boost>0)ShadowLabel(24,y-27,294,"AI 强化   Lv."+Match.Boost,14,Fog);
+        }
+
+        // Cache the disc and the north-facing sector side by side. Rotation follows the input sectors.
+        Texture2D wheelTexture;
+        void MakeWheel(){
+            const int n=512;
+            var pixels=new Color32[n*n*2];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float dx=x-255.5f,dy=y-255.5f,r=Mathf.Sqrt(dx*dx+dy*dy);
+                if(r>250)continue;
+                float angle=Mathf.Abs(Mathf.Atan2(dx,dy)*Mathf.Rad2Deg);
+                bool edge=r>248||Mathf.Abs(r-110)<1||r>110&&Mathf.Abs(Mathf.Repeat(angle,60)-30)*r<42;
+                int index=y*n*2+x;
+                pixels[index]=edge?new Color32(255,255,255,125):new Color32(8,16,29,(byte)(r<110?242:218));
+                if(r>=110&&angle<30)pixels[index+n]=new Color32(255,255,255,(byte)(r>245||angle>29.5f?255:48));
             }
-            if(Match.Boost>0)ShadowLabel(22f,y-22f,260,(Match.Level[3]>0?"Claude · AI 强化":"AI 系统强化")+" Lv."+Match.Boost,12,Gold);
+            wheelTexture=new Texture2D(n*2,n,TextureFormat.RGBA32,false);
+            wheelTexture.SetPixels32(pixels);wheelTexture.Apply(false,true);
+        }
+        void SkillIcon(int i,float x,float y,Color c){
+            void Line(float a,float b,float d,float e){
+                var before=GUI.matrix;
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(e-b,d-a)*Mathf.Rad2Deg,new Vector2(x+a,y+b));
+                Box(x+a,y+b-.75f,Mathf.Sqrt((d-a)*(d-a)+(e-b)*(e-b)),1.5f,c);
+                GUI.matrix=before;
+            }
+            switch(i){
+                case 0:
+                    Line(-10,0,-5,0);Line(-5,0,-2,-9);Line(-2,-9,2,8);Line(2,8,5,0);Line(5,0,10,0);break;
+                case 1:
+                    Line(-7,-9,7,9);Line(7,-9,-7,9);
+                    for(int j=-1;j<=1;j+=2){Box(x-8,y+9*j,16,1,c);Box(x-4,y+5*j,8,1,c);}
+                    break;
+                case 2:
+                    Frame(x-10,y-7,11,15,c);Frame(x,y-7,11,15,c);break;
+                case 3:
+                    Frame(x-9,y-9,19,16,c);Line(-8,7,-8,11);Line(-8,11,-3,7);
+                    Label(x-9,y-12,18,"A",11,c,true);break;
+                case 4:
+                    Frame(x-7,y-7,15,15,c);Frame(x-3,y-3,7,7,c);
+                    for(int j=-4;j<=4;j+=4){Box(x+j,y-10,1,3,c);Box(x+j,y+8,1,3,c);Box(x-10,y+j,3,1,c);Box(x+8,y+j,3,1,c);}
+                    break;
+                case 5:
+                    for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2){
+                        Line(0,10*b,3*a,3*b);Line(3*a,3*b,10*a,0);
+                    }
+                    break;
+            }
         }
         void DrawSkillWheel(){
-            float cx=width*0.5f,cy=356f;
-            Box(0,0,width,720,new Color(.015f,.02f,.03f,.46f));
-            // Subtle radial guide ring
-            for(int k=0;k<48;k++){
-                float a=k*7.5f*Mathf.Deg2Rad;
-                float gx=cx+Mathf.Cos(a)*148f,gy=cy+Mathf.Sin(a)*126f;
-                Box(gx-1.5f,gy-1.5f,3f,3f,new Color(1f,1f,1f,.18f));
+            if(!wheelTexture)MakeWheel();
+            float cx=width*.5f,cy=350;
+            Box(0,0,width,720,new Color(.02f,.04f,.08f,.34f));
+            var area=new Rect(cx-250,cy-250,500,500);
+            GUI.DrawTextureWithTexCoords(area,wheelTexture,new Rect(0,0,.5f,1));
+            int choice=skillWheelIdx;
+            if(choice>=0){
+                var before=GUI.matrix;
+                GUIUtility.RotateAroundPivot(choice*60,new Vector2(cx,cy));
+                GUI.DrawTextureWithTexCoords(area,wheelTexture,new Rect(.5f,0,.5f,1));
+                GUI.matrix=before;
             }
-            // Directional pointer ray from center toward current mouse/scroll vector
-            if(skillWheelVec.sqrMagnitude>4f){
-                Vector2 dir=skillWheelVec.normalized;
-                float len=Mathf.Min(skillWheelVec.magnitude*0.86f,118f);
-                for(int s=1;s<=14;s++){
-                    float t=s/14f;
-                    Box(cx+dir.x*len*t-1.5f,cy+dir.y*len*t-1.5f,3f,3f,skillWheelIdx>=0?Gold:new Color(1f,1f,1f,.45f));
-                }
-                Box(cx+dir.x*len-5f,cy+dir.y*len-5f,10f,10f,skillWheelIdx>=0?Gold:White);
-            }
-            // Center hub
-            float hw=156f,hh=108f;
-            Box(cx-hw*0.5f,cy-hh*0.5f,hw,hh,new Color(.04f,.048f,.062f,.94f));
-            Frame(cx-hw*0.5f,cy-hh*0.5f,hw,hh,skillWheelIdx>=0?Gold:BorderCol);
-            Box(cx-hw*0.5f,cy-hh*0.5f,hw,3f,skillWheelIdx>=0?Gold:BorderCol);
-            if(skillWheelIdx<0){
-                Label(cx-hw*0.5f,cy-36f,hw,"技能轮盘",16,Gold,true);
-                Label(cx-hw*0.5f,cy-6f,hw,"鼠标 / 滚轮选择",12,White,true);
-                Label(cx-hw*0.5f,cy+18f,hw,"松开 J 释放 · 中心取消",11,Fog,true);
-            }else{
-                int si=skillWheelIdx;
-                bool learned=Match.Level[si]>0;
-                Label(cx-hw*0.5f+6,cy-42f,hw-12,Round.Names[si]+(Match.Level[si]==1?" · 弱化":""),12,Gold,true);
-                Label(cx-hw*0.5f+6,cy-18f,hw-12,Round.Skills[si],14,learned?White:Fog,true);
-                string hint=!learned?"未学习 · 听课/自学":si==0?(me.math>0.05f?"冷却中 "+Mathf.CeilToInt(me.math)+"s":"松开 J 释放眩晕")
-                    :si==1?"前往生地楼按 E 实验":si==2?(me.copiedSkill>=0?"松开 J 释放复制技能":"施法传队友 / 观摩复制")
-                    :si==3?"被动资格 · 优惠强化":si==4?(Match.Boost>=3?"已满级 Lv.3":"松开 J 耗 Token 强化"):"夜间仰望夜空 3 秒";
-                Label(cx-hw*0.5f+6,cy+14f,hw-12,hint,11,learned?Gold:Danger,true);
-            }
-            // 6 skill sector cards around the ring
-            float cw=168f,ch=68f,rx=206f,ry=166f;
-            int aiCost=Match.Level[3]>0?3:5;
             for(int i=0;i<6;i++){
-                float rad=(i*60f-90f)*Mathf.Deg2Rad;
-                float sx=cx+Mathf.Cos(rad)*rx-cw*0.5f;
-                float sy=cy+Mathf.Sin(rad)*ry-ch*0.5f;
-                bool sel=skillWheelIdx==i;
-                bool learned=Match.Level[i]>0;
-                bool ready=learned&&(i==0?me.math<=0.05f:i==1?(Match.Level[3]>0&&me.bioCd<=0.05f):i==2?me.copiedSkill>=0:i==4?(Match.Boost<3&&Match.Tokens>=aiCost&&me.aiCd<=0.05f):true);
-                Color bg=sel?new Color(.26f,.19f,.04f,.96f):learned?new Color(.09f,.105f,.13f,.92f):new Color(.05f,.058f,.072f,.80f);
-                Color br=sel?Gold:ready?PubgTeal:BorderCol;
-                Box(sx,sy,cw,ch,bg);
-                Frame(sx,sy,cw,ch,br);
-                Box(sx,sy,cw,sel?4f:2f,sel?Gold:learned?PubgTeal:BorderCol);
-                string badge=!learned?"未学":i==0?(me.math>0.05f?Mathf.CeilToInt(me.math)+"s":"就绪")
-                    :i==1?(me.bioCd>0.05f?Mathf.CeilToInt(me.bioCd)+"s":"生实")
-                    :i==2?(me.copiedSkill>=0?"可复制":"身教")
-                    :i==3?"被动":i==4?(Match.Boost>=3?"满级":"×"+Match.Tokens):"仰望";
-                Label(sx+8,sy+6,cw-58,(learned?"● ":"○ ")+Round.Names[i],12,sel?Gold:(learned?White:Fog));
-                RightLabel(sx+cw-60,sy+6,52,badge,11,!learned?Fog:ready?Gold:Danger);
-                Label(sx+8,sy+24,cw-16,Round.Skills[i],14,sel?White:(learned?White:Fog));
-                string desc=i==0?"周围班委/怪眩晕瘫坐":i==1?"生地楼生物实验室领资助":i==2?(me.copiedSkill>=0?"复制: "+Round.Skills[me.copiedSkill]:"施法传队友 · 观摩复制")
-                    :i==3?"AI强化3Token · 生实资格":i==4?("耗"+aiCost+"Token永久提升Lv."+Mathf.Min(3,Match.Boost+1)):"夜间抬头3s测下波怪潮";
-                Label(sx+8,sy+45,cw-16,desc,11,sel?Gold:Fog);
+                float angle=(i*60-90)*Mathf.Deg2Rad;
+                float x=cx+Mathf.Cos(angle)*176-72,y=cy+Mathf.Sin(angle)*176;
+                Color tint=Match.Level[i]>0||choice==i?White:new Color(1,1,1,.48f);
+                SkillIcon(i,x+72,y-36,tint);
+                Label(x,y-23,144,Round.Names[i],13,tint,true);
+                Label(x,y-2,144,SkillName(i),18,tint,true);
+                Label(x,y+23,144,SkillState(i),13,tint,true);
             }
+            if(choice<0){
+                Center(cy-29,"技能轮盘",21,White);
+                Center(cy+8,"鼠标 / 滚轮选择",14,Fog);
+                return;
+            }
+            Center(cy-45,SkillName(choice),21,White);
+            string release="松开 "+Key(KeyCode.J)+" 释放";
+            string hint=choice==0?"眩晕附近目标":choice==1?"到生地楼做实验":choice==2?(me.copiedSkill>=0?"复制 "+SkillName(me.copiedSkill):"观摩他人施法"):choice==3?"强化优惠":choice==4?"强化技能":"夜间仰望 3 秒";
+            Center(cy-7,hint,14,White);
+            bool ready=choice==0?me.math<=.05f:choice==2?me.copiedSkill>=0:choice==4&&Match.Boost<3&&Match.Tokens>=(Match.Level[3]>0?3:5)&&me.aiCd<=.05f;
+            Center(cy+24,Match.Level[choice]>0&&ready?release:SkillState(choice),13,Fog);
         }
     }
 }

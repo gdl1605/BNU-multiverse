@@ -61,3 +61,7 @@ Lobby.StudioFrame 在图鉴页按 cast[uniform] 展示，其他展示页使用�
 ## 雾中辨识
 
 手绘角色、楼管、动物在场内完成受光后使用 [CampusMist](../Assets/BNUCampus/Resources/CampusMist.cginc) 叠加同一处的低雾。高处图鉴和大厅保留原来显示。参见[夜间对照](Plans/Campus-mist.md)。
+
+## 界面复核
+
+白字界面调整了道具栏、骑车提示和动画展示按钮。奶蛙仍用于大厅，角色图鉴与动画展示保留。角色骨骼、夜怪步态及武器动画未更改。详见[本轮记录](Plans/White-ui.md)。

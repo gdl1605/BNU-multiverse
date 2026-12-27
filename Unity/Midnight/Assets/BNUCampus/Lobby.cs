@@ -15,6 +15,8 @@ namespace Bnu {
     static readonly string[] castLabel={"玩家","队友","对手","班委","学生","助教","班主任","奶蛙 · 黄","奶蛙 · 粉","奶狗","奶鼠"};
     void CleanStudio(){
         CleanShowcase();
+        if(wheelTexture)Destroy(wheelTexture);
+        if(bigMapTex){bigMapTex.Release();Destroy(bigMapTex);}
         if(shade)Destroy(shade);if(contact)Destroy(contact);
         if(miniTex){miniTex.Release();Destroy(miniTex);}
         if(miniCam)Destroy(miniCam.gameObject);
@@ -71,7 +73,7 @@ namespace Bnu {
         var r=new Rect(x,y,w,h);
         bool hot=GUI.enabled&&r.Contains(Event.current.mousePosition);
         Box(x,y,w,h,hot?Color.Lerp(bg,Color.white,.18f):bg);
-        if(hot)Box(x,y+h-3,w,3,Gold);
+        if(hot)Box(x,y+h-2,w,2,White);
         Label(x,y+(h-size-10)/2,w,label,size,GUI.enabled?fg:Color.Lerp(bg,fg,.45f),true);
         return GUI.Button(r,GUIContent.none,GUIStyle.none);
     }
@@ -87,7 +89,7 @@ namespace Bnu {
         }
         mast.normal.textColor=new Color(0,0,0,.45f);
         GUI.Label(new Rect(x-4,y+3,480,125),"午夜之前",mast);
-        mast.normal.textColor=Paper;
+        mast.normal.textColor=White;
         GUI.Label(new Rect(x-6,y,480,125),"午夜之前",mast);
     }
     // Single channel falloff for the menu vignette and the shadow under the student.
@@ -96,7 +98,7 @@ namespace Bnu {
         t.wrapMode=TextureWrapMode.Clamp;
         for(int y=0;y<t.height;y++)for(int x=0;x<128;x++){
             float u=x/127f,v=y/63f;
-            float a=radial?Mathf.Clamp01(1-4*((u-.5f)*(u-.5f)+(v-.5f)*(v-.5f))):1-Mathf.SmoothStep(0,1,u);
+            float a=radial?Mathf.Clamp01(1-4*((u-.5f)*(u-.5f)+(v-.5f)*(v-.5f))):1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,1,u));
             t.SetPixel(x,y,new Color(.002f,.004f,.011f,radial?a*a*.89f:a*.97f));
         }
         t.Apply(false,true);return t;
@@ -109,11 +111,10 @@ namespace Bnu {
             if(area.Contains(e.mousePosition))selected=n;
         bool focus=n==selected;
         if(focus){
-            float dx=3*Mathf.Sin(Time.unscaledTime*3);
-            Box(x-26+dx,y+25,13,2,Gold);
-            for(int i=0;i<6;i++) Box(x-19+dx+i,y+20+i,1,12-i*2,Gold);
+            Box(x-20,y,262,50,Highlight);
+            Box(x-20,y,3,50,White);
         }
-        ShadowLabel(x,y+7,247,title,24,focus?Gold:White);
+        ShadowLabel(x,y+9,247,title,21,focus?White:Fog);
         return GUI.Button(area,GUIContent.none,GUIStyle.none);
     }
     void OpenMenuPage(int n){
@@ -141,6 +142,7 @@ namespace Bnu {
 #endif
     }
     void Lobby(float h){
+        if(page==4){DrawControls(h*.5f-360);return;}
         if(page==5){DrawShowcasePage(h);return;}
         float y=h*.5f-360,x=width*.107f,mid=width*.692f;
         if(!shade){shade=Feather(false);contact=Feather(true);}
@@ -150,13 +152,15 @@ namespace Bnu {
         GUI.DrawTexture(new Rect(mid-166,foot-30,332,60),contact);
         if(film)GUI.DrawTexture(new Rect(mid-size*.2865f,foot-size*.95f,size*.573f,size),film);
         if(page==0){
+            Label(x,y+61,360,"北京师范大学     /     海淀校园",14,Fog);
             TitleBlock(x-10,y+142);
+            Label(x,y+578,436,"18:00  入校      /      21:30  东门开放      /      00:00  封校",14,Fog);
             if(MenuLine(x,y+313,0,"单人游戏"))EnterSinglePlayer();
             if(MenuLine(x,y+371,1,"创建房间"))OpenMenuPage(1);
             if(MenuLine(x,y+429,2,"加入房间"))OpenMenuPage(2);
             if(Tap(x-10,y+620,90,36,"角色图鉴",Color.clear,Fog,14))OpenMenuPage(3);
-            if(Tap(x+88,y+620,90,36,"操作说明",Color.clear,Fog,14))OpenMenuPage(4);
-            if(Tap(x+186,y+620,130,36,"动画展示 · 测试",Color.clear,Gold,14)){OpenMenuPage(5);RebuildShowcaseSubject();}
+            if(Tap(x+88,y+620,90,36,"按键设置",Color.clear,Fog,14))OpenMenuPage(4);
+            if(Tap(x+186,y+620,130,36,"动画展示",Color.clear,Gold,14)){OpenMenuPage(5);RebuildShowcaseSubject();}
             if(status!="")ShadowLabel(x,y+515,455,status,14,Gold);
             return;
         }
@@ -172,12 +176,6 @@ namespace Bnu {
             if(Tap(x+156,y+365,58,42,">",Color.clear,White,23))Switch(1);
             return;
         }
-        if(page==4){
-            string[] keys={"WASD    移动          Shift    冲刺       Space    跳跃","E     听课、拾取、救人或撤离","F     骑车或下车，AD 转向，鼠标环顾","Tab     课表与技能        M     缩放校园大地图","1 2 3 4   切换装备      R   换弹/换书     C   喝咖啡","左键   攻击/连射/抛粉笔   右键   小怪瞄准/投书","Q Z X V G T     释放六门课程技能","F9    复制邀请        F10    退出房间"};
-            for(int i=0;i<keys.Length;i++)ShadowLabel(x,y+174+42*i,436,keys[i],17,White);
-            Label(x,y+529,405,"视角灵敏度    "+mouseSens.ToString("0.00"),15,Fog);
-            mouseSens=GUI.HorizontalSlider(new Rect(x,y+572,308,20),mouseSens,.35f,2.4f);return;
-        }
         bool create=page==1,lan=false;
 #if UNITY_WEBGL && !UNITY_EDITOR
         const string secondary="好友直连";
@@ -191,11 +189,11 @@ namespace Bnu {
             if(Tap(x+i*154,y+230,150,39,tab==1?secondary:"房间服务器",Color.clear,netTab==tab?Gold:Fog,16)){
                 netTab=tab;status="";roomCodeInput="";GUI.FocusControl(null);
             }
-            Box(x+i*154,y+269,150,2,netTab==tab?Gold:BorderCol);
+            Box(x+i*154,y+269,150,2,netTab==tab?White:BorderCol);
         }
         if(create){
             for(int i=0;i<2;i++)
-                if(Tap(x+i*154,y+315,150,46,i==0?"3 v 3 v 3 v 3":"6 v 6 v 6",matchMode==i?Paper:Ink,matchMode==i?Ocean:Fog,17))matchMode=i;
+                if(Tap(x+i*154,y+315,150,46,i==0?"3 v 3 v 3 v 3":"6 v 6 v 6",matchMode==i?Highlight:Ink,matchMode==i?White:Fog,17))matchMode=i;
         }else{
             Label(x,y+292,330,lan?"房主 IPv4 地址":"输入好友房间号",14,Fog);
             GUI.SetNextControlName("code");
@@ -206,9 +204,9 @@ namespace Bnu {
             Label(x,y+379,334,"服务器地址",14,Fog);
             GUI.SetNextControlName("server");
             serverUrl=GUI.TextField(new Rect(x,y+407,304,40),serverUrl,160,fieldStyle);
-        }else Label(x,y+396,417,lan?"连接相同网络后加入。":"PeerJS 协助建立直连，房主需保持在线。",14,Fog);
+        }else Label(x,y+396,417,lan?"连接相同网络后加入。":"直连时房主需保持在线",14,Fog);
         ipFocus=GUI.GetNameOfFocusedControl()=="code"||GUI.GetNameOfFocusedControl()=="server";
-        if(Tap(x,y+472,304,52,create?"创建房间":"加入房间",Gold,Ocean,20))ConnectFromLobby();
+        if(Tap(x,y+472,304,52,create?"创建房间":"加入房间",Highlight,White,20))ConnectFromLobby();
         GUI.enabled=true;
         if(status!="")ShadowLabel(x,y+543,490,status,15,Gold);
         if(joining&&Tap(x,y+591,106,35,"取消",Ink,White))BackToMenu("已取消连接");

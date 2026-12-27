@@ -86,8 +86,7 @@ namespace Bnu
                         p.weapon=Item.Critter;
                         break;
                 }
-                string cTip=p.critterKind==2?"右键双耳瞄准  左键连射  R 挤压换弹":p.critterKind==3?"3发散射喷子  右键瞄准  R 拉尾换弹":"右键瞄准  左键连射  R 捧腹大笑换弹";
-                p.Tell(l.kind==Item.Critter?("已拾取 "+itemLabel+"  ·  "+cTip):("已拾取 "+itemLabel),l.kind==Item.Critter?3.5f:2.5f);
+                p.Tell("已拾取 "+itemLabel,2f);
                 RemoveLoot(idx);p.prompt="";
             }
             return true;
@@ -137,7 +136,7 @@ namespace Bnu
                 var b=birds[i];float prev=b.age;b.age+=dt;PoseBird(b);
                 if(prev<2.51f&&b.age>=2.51f){
                     foreach(var p in players)if(p.Walking&&!p.redeemed&&!p.stained&&Vector3.Distance(b.target,p.pos)<1.6f){
-                        p.stained=true;p.Tell("被鸟粪淋到！去教三楼按 E 领取咖啡和书",6);
+                        p.stained=true;p.Tell("去教三楼领取咖啡和书",6);
                     }
                 }
                 if(b.age>4)RemoveBird(i);
@@ -146,7 +145,7 @@ namespace Bnu
         void Claim(Runner p){
             if(!p.stained||p.redeemed)return;
             p.stained=false;p.redeemed=p.cup=p.bookOwned=true;p.weapon=Item.Book;
-            p.Tell("领取成功  /  C 喝咖啡   书：左键近战，右键投掷",5);
+            p.Tell("已领取咖啡和书",5);
         }
     }
 }
