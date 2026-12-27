@@ -6194,7 +6194,7 @@
     }
   ],
   "midnight": {
-    "player": "assets/05719ba305042555ef3301c2.js",
+    "player": "assets/7955f8371219f724a7420fae.js",
     "manifest": {
       "version": 2,
       "totalMeshes": 795,
@@ -6413,11 +6413,12 @@
           "core": false
         }
       ]
-    }
+    },
+    "cover": "assets/a80fd942ec97633044c7eeab.jpg"
   },
-  "viewer": "assets/viewer-GQEZINUN.js",
-  "commit": "14f8bfe08582ccd0f0448f03ef44759f4484914a",
+  "viewer": "assets/viewer-AMI7M2PM.js",
+  "commit": "773cb42045dc61cb8e557dcee477569f9f7a0b05",
   "project": "midnight",
-  "run": 344,
+  "run": 346,
   "attempt": 1
 }
