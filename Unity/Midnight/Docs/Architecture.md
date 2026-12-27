@@ -53,7 +53,7 @@ Crowd.WalkCritter 按当帧实际移动距离与体型推进步态，相位与�
 
 ## 楼窗和道路
 
-[Tools/bake_campus.mjs](../Tools/bake_campus.mjs) 由上游 `campus/v2` GLB 生成 `campus.bnu`（保持 861 个网格槽位），原位补齐北区红瓦坡顶与老虎窗、西南宿舍青灰瓦坡顶与红砖白线脚、老教学楼挑檐琉璃瓦顶、邱季端与京师大厦天窗冠顶、后主楼高区亮窗及学八月洞门廊架、曦园月洞门、敬文讲堂外阶、牡丹园深绿廊架与北师报亭，再由 [Tools/bake_colliders.mjs](../Tools/bake_colliders.mjs) 同步烘焙 1 米精度 [CampusWalls.cs](../Assets/BNUCampus/CampusWalls.cs)，经 `PackWebCampus` 输出 `web_chunks/` 33 个渐进分块。详见[楼体与微景观校修](Plans/Campus-buildings.md)。
+[Tools/bake_campus.mjs](../Tools/bake_campus.mjs) 由上游 `campus/v2` GLB 剔除北区与东北区家属区节点与越界路网后生成校内专属 `campus.bnu`（共 795 个静态网格槽位），沿乐育路北、京师路东、辅仁路北、生地楼与生物园外缘封闭校界围墙，并原位还原西南宿舍青灰瓦坡顶与红砖白线脚、老教学楼挑檐琉璃瓦顶、邱季端与京师大厦天窗冠顶、后主楼高区亮窗、新乐群食堂、学五与学八民族餐厅连体楼、一层物美学子超市、大浴室美食街、兰蕙餐厅、天猫校园 24h、留学生食堂（学六）及学八/曦园月洞门、敬文讲堂外阶、牡丹园廊架与北师报亭，再由 [Tools/bake_colliders.mjs](../Tools/bake_colliders.mjs) 同步烘焙 1 米精度 [CampusWalls.cs](../Assets/BNUCampus/CampusWalls.cs)，经 `PackWebCampus` 输出 `web_chunks/` 30 个渐进分块。详见[楼体与微景观校修](Plans/Campus-buildings.md)。
 
 Campus.AddMesh 是桌面和 WebGL 解码汇合点。PrepareFacade 在上传前按连续四个顶点检查矩形玻璃，96 与 112 分别是普通和宿舍玻璃。符合条件的玻璃改用 100 与 116 标签，RGB 保存局部坐标和房间种子，由 BNUExterior 处理窗帘与光照。Campus.SetSkyPalette 驱动熄灯进度。
 
@@ -71,7 +71,7 @@ BNUExterior.shader 用世界坐标区分人行道错缝砖和广场方砖，对�
 
 [影像复核](Plans/Campus-ground.md)后，Verges.cs 的 DormLawn 在已有种植循环之后生成四块绿地并沿用分区网格。石板、边石使用 145 取石材细节，跳过 140 的连续砖缝。BNUExterior.shader 按世界坐标定位主草坪边缘、花坛和半径 11.55 米的圆形广场。底模换坐标时联动复核。草坪额外采样一次已有贴图，无新增纹理文件。
 
-Tools/bake_landscape.py 在离线环境中按校园四周围墙内的可用空地扣除建筑散水（约 0.68 米）与外凸台阶、道路、石材广场、球场、停车点及原绿化等保留范围，自动连接楼门入口步道并三角化。BNULandscape.bytes（BNL1）依次记录材质与 1/32 米坐标的地面三角形、7 类种植点（四类乔木、贴墙与庭院灌木丛、草簇）及路缘区间。Verges.cs 的 Districts 在原种植循环之后复用 Foliage.cs 树冠与灌木网格拼入现有 160 米分区，ExtendWalk 扩宽人行道，端部渐变回原路缘。[Tools/bake_trunks.py](../Tools/bake_trunks.py) 将底模乔木、行道树池乔木及草坪新增乔木统一烘焙进 [CampusTrunks.cs](../Assets/BNUCampus/CampusTrunks.cs)（共 3,477 棵实体圆柱树干，内置 8 米空间网格索引供双端移动碰撞、直射弹道遮挡与 AI 切向绕树共用）；低矮灌木丛与草簇保持可穿行、无碰撞。
+Tools/bake_landscape.py 在离线环境中按校园四周围墙内的可用空地扣除建筑散水（约 0.68 米）与外凸台阶、道路、石材广场、球场、停车点及原绿化等保留范围，自动连接楼门入口步道并三角化。BNULandscape.bytes（BNL1）依次记录材质与 1/32 米坐标的地面三角形、7 类种植点（四类乔木、贴墙与庭院灌木丛、草簇）及路缘区间。Verges.cs 的 Districts 在原种植循环之后复用 Foliage.cs 树冠与灌木网格拼入现有 160 米分区，ExtendWalk 扩宽人行道，端部渐变回原路缘。[Tools/bake_trunks.py](../Tools/bake_trunks.py) 将校内底模乔木、行道树池乔木及草坪新增乔木统一烘焙进 [CampusTrunks.cs](../Assets/BNUCampus/CampusTrunks.cs)（共约 2,195 棵校内实体圆柱树干，内置 8 米空间网格索引供双端移动碰撞、直射弹道遮挡与 AI 切向绕树共用）；低矮灌木丛与草簇保持可穿行、无碰撞。
 
 ## 手绘角色与地图路人
 

@@ -130,8 +130,10 @@ namespace Bnu {
    TickCrowd(.05f);Ensure(me.health==66&&wcAggro.attackTimer>0f,"wild critter 1st hit + attack anim "+me.health);
    me.grace=0;TickCrowd(.05f);Ensure(me.health==32,"wild critter 2nd hit "+me.health);
    me.grace=0;TickCrowd(.05f);Ensure(me.health==0,"wild critter 3-hit kill "+me.health);
-   // Verify all v2, street-pit and lawn tree trunks (>3400) block body/shots and AI SteerMove navigates around them
-   Ensure(CampusTrunks.Data.Length/3>=3400,"all trees have trunk colliders "+(CampusTrunks.Data.Length/3));
+   // Verify all inside-campus v2, street-pit and lawn tree trunks (>=2150) block body/shots and AI SteerMove navigates around them, while removed 家属区 is sealed
+   Ensure(CampusTrunks.Data.Length/3>=2150,"all inside-campus trees have trunk colliders "+(CampusTrunks.Data.Length/3));
+   Ensure(!Map.Free(P(-100,450))&&!Map.Free(P(0,700))&&!Map.Free(P(-685,650)),"family area sealed off");
+   Ensure(Map.Free(P(-516.3f,48))&&Map.Free(P(-620,35)),"food alley and Xinlequn north lawn open");
    int steeredTrees=0;
    for(int ti=CampusTrunks.Data.Length-3;ti>=0&&steeredTrees<12;ti-=213){
     float tx=CampusTrunks.Data[ti],tz=CampusTrunks.Data[ti+1];
@@ -209,7 +211,7 @@ namespace Bnu {
    var webMap=new Campus(holder,false);
    int total=0;
    foreach(var f in files) total+=webMap.LoadWebChunkBytes(System.IO.File.ReadAllBytes(f));
-   Ensure(total==861 && webMap.MeshCount==861,"web chunk mesh count "+total+"/"+webMap.MeshCount);
+   Ensure(total==795 && webMap.MeshCount==795,"web chunk mesh count "+total+"/"+webMap.MeshCount);
    Ensure(Resources.Load<Font>("BNUFont")!=null,"embedded BNUFont missing");
    Ensure(Resources.Load<Shader>("BNUSolid")!=null,"BNUSolid shader missing");
    webMap.Dispose();

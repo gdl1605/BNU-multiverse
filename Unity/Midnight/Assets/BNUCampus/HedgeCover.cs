@@ -58,6 +58,7 @@ namespace Bnu
         void Place(Box b, Bike[] bikes)
         {
             var p = b.center;
+            if (Math.Abs(p.z-206f)<3.2f && p.x>-730f && p.x<-54f) return;
             foreach (var door in Campus.Doors) if ((p-door).sqrMagnitude<64) return;
             foreach (var start in Campus.Starts) if ((p-start).sqrMagnitude<49) return;
             foreach (var bike in bikes) if ((p-bike.pos).sqrMagnitude<25) return;

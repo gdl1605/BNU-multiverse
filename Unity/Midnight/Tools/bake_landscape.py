@@ -16,15 +16,21 @@ from shapely.geometry import LineString, Point, Polygon, box
 ASSETS = ROOT / "Assets/BNUCampus"
 RES = ASSETS / "Resources"
 
-# Exact L-shaped interior boundary inside the modelled v2 campus perimeter walls (meshes 352..356).
+# Exact stepped school-only interior boundary ("学校里面", excluding deleted 家属区).
 CAMPUS_DOMAIN = Polygon(
     [
         (-706.1, -54.1),
         (174.1, -54.1),
-        (174.1, 504.1),
-        (100.1, 504.1),
-        (100.1, 821.1),
-        (-706.1, 821.1),
+        (174.1, 366.5),
+        (-186.9, 366.5),
+        (-186.9, 541.3),
+        (-318.2, 541.3),
+        (-318.2, 666.3),
+        (-466.7, 666.3),
+        (-466.7, 748.3),
+        (-667.3, 748.3),
+        (-667.3, 543.5),
+        (-706.1, 543.5),
     ]
 ).difference(box(-62.0, -55.0, 62.0, -43.4))
 
@@ -32,35 +38,56 @@ CAMPUS_DOMAIN = Polygon(
 def surfaces(path):
     road = None
     stones, grasses, aprons, facilities = [], [], [], []
-    # Two stadiums, four fenced courts and two enclosed courtyards absent from the wall grid.
-    sizes = {
-        667: (118, 92),
-        693: (112, 192),
-        712: (112, 192),
-        734: (114, 46),
-        735: (107, 45),
-        736: (54, 98),
-        737: (38, 94),
-        842: (119, 108),
-    }
-    skip_global = {344, 345, 347, 348, 352, 353, 354, 355, 356, 357, 359, 360, 361, 794}
-    for i, (p, c, faces) in enumerate(geometry(path)):
-        if i in sizes:
-            a, b = p[:, [0, 2]].min(0), p[:, [0, 2]].max(0)
-            if np.max(np.abs(b - a - sizes[i])) > 0.6:
-                raise ValueError(f"Check v2 facility {i} before rebaking")
-            pad = 0.15 if i in (693, 712) else 0.7
-            facilities.append(box(*(a - pad), *(b + pad)))
-        if i in skip_global:
-            continue
-        if i == 358:
+    # Two stadiums, three fenced courts and two enclosed halls/courtyards inside the school campus.
+    facility_specs = [
+        ((-416.0, 135.0), (118.0, 91.8), 0.7),   # 邱季端体育馆
+        ((-558.0, 365.0), (112.2, 192.5), 0.15), # 西田径场
+        ((-428.0, 365.0), (112.2, 192.5), 0.15), # 东田径场
+        ((-427.0, 239.0), (113.7, 45.6), 0.7),   # 东场南篮球场
+        ((-557.0, 239.0), (107.3, 45.3), 0.7),   # 西场南五片网球场
+        ((-317.0, 266.0), (54.2, 98.4), 0.7),    # 东场东南排球足球场
+        ((-278.0, 135.0), (119.0, 108.0), 0.7),  # 四合院
+    ]
+    matched_specs = set()
+    for p, c, faces in geometry(path):
+        a, b = p[:, [0, 2]].min(0), p[:, [0, 2]].max(0)
+        span = b - a
+        center = 0.5 * (a + b)
+        for s_idx, (exp_c, exp_sz, pad) in enumerate(facility_specs):
+            if (
+                s_idx not in matched_specs
+                and np.max(np.abs(center - exp_c)) < 1.5
+                and np.max(np.abs(span - exp_sz)) < 0.8
+            ):
+                matched_specs.add(s_idx)
+                facilities.append(box(*(a - pad), *(b + pad)))
+                break
+
+        u_tags = set(np.unique(c[:, 3]).tolist())
+        # Detect roads.glb carriageway + sidewalk mesh ("人行与机动车道 | 转角及衔接")
+        if road is None and u_tags == {140, 208} and len(p) > 5000 and p[:, 1].max() < 0.05 and p[:, 1].min() > -0.05:
             tags = c[faces[:, 0], 3]
             f_road = faces[tags == 208]
             f_pave = faces[tags == 140]
             road = sh.union_all(sh.polygons(p[f_road][:, :, [0, 2]]), grid_size=0.01)
             stones.append(sh.union_all(sh.polygons(p[f_pave][:, :, [0, 2]]), grid_size=0.01))
             continue
-        if p[:, 0].max() < -708 or p[:, 0].min() > 176 or p[:, 2].max() < -56 or p[:, 2].min() > 823:
+
+        # Skip campus-wide background ground, streetlamp, curb, drain, perimeter fence and fallen-leaf scatter layers
+        if span[0] > 800 or span[1] > 800:
+            continue
+        if u_tags <= {13, 16, 18, 20, 31, 80, 252} and (
+            (abs(a[1] - (-44.5)) < 1.0 and abs(b[1] - (-43.8)) < 1.0)
+            or (abs(a[1] - (-55.4)) < 1.0 and abs(b[1] - (-43.8)) < 1.0)
+            or (abs(a[0] - (-707.3)) < 1.0 and abs(b[0] - (-706.7)) < 1.0)
+            or (b[0] > 174.5 and a[1] < -54.0 and p[:, 1].max() < 2.6)
+        ):
+            continue
+        if u_tags == {12, 13} and len(p) > 100000 and p[:, 1].max() < 0.4:
+            continue
+
+        is_flower_islands = span[0] > 600 and span[1] > 500 and p[:, 1].max() < 0.2
+        if p[:, 0].max() < -708 or p[:, 0].min() > 176 or p[:, 2].max() < -56 or p[:, 2].min() > 752:
             continue
         tri = p[faces]
         ymin = tri[:, :, 1].min(axis=1)
@@ -74,12 +101,12 @@ def surfaces(path):
             continue
         tags = c[faces[:, 0], 3]
         m140 = horiz & (tags == 140) & (ymax < 0.75)
-        if np.any(m140) and i != 346:
+        if np.any(m140) and not is_flower_islands:
             stones.append(sh.union_all(sh.polygons(tri[m140][:, :, [0, 2]]), grid_size=0.02))
         m175 = horiz & (tags == 175) & (ymax < 0.75)
         if np.any(m175):
             grasses.append(sh.union_all(sh.polygons(tri[m175][:, :, [0, 2]]), grid_size=0.02))
-        if i != 346:
+        if not is_flower_islands:
             mstep = (
                 horiz
                 & (ymin < 0.42)
@@ -94,14 +121,14 @@ def surfaces(path):
                 if not g.is_empty:
                     aprons.append(g)
 
-    if len(facilities) != len(sizes):
-        raise ValueError("Missing v2 sports or courtyard mesh")
+    if len(facilities) != len(facility_specs):
+        raise ValueError(f"Missing v2 sports or courtyard mesh: matched {sorted(matched_specs)}")
     stone = sh.union_all(stones, grid_size=0.02)
     grass = sh.union_all(grasses, grid_size=0.02)
     fac = sh.union_all(facilities)
     apron = sh.union_all(aprons, grid_size=0.04)
-    if road is None or stone.is_empty or grass.is_empty or not 205000 < road.area < 208000:
-        raise ValueError("Road/grass geometry changed. Review the campus v2 references.")
+    if road is None or stone.is_empty or grass.is_empty or not 110000 < road.area < 208000:
+        raise ValueError(f"Road/grass geometry changed (road.area={0 if road is None else road.area:.1f}). Review campus references.")
     return road, stone, grass, fac, apron
 
 
@@ -191,51 +218,30 @@ def exclusions_and_walks(road, stone, grass, facilities, apron):
     )
 
     walk_specs = [
-        # North apartment rows
-        *[(2.8, (-184, z), (92, z)) for z in (674, 708, 742, 776)],
-        *[(2.8, (x, 654), (x, 796)) for x in (-168, -136, -106, -72, -47, -25, 16, 45, 70)],
-        (2.8, (-680, 798), (-360, 798)),
-        # Northwest Science, Tech Building & Bio Lab district
+        # Northwest Science, Chemistry, Geography/Bio Lab & Biology Garden district
         (4.0, (-404, 536), (-396, 565)),
-        (3.4, (-650, 588), (-355, 588)),
-        (3.4, (-650, 642), (-355, 642)),
-        (3.2, (-595, 536), (-595, 672)),
-        (3.2, (-515, 536), (-515, 672)),
-        (3.2, (-435, 536), (-435, 788)),
-        (3.2, (-380, 536), (-380, 788)),
-        # North-central research courtyard
-        (3.4, (-260, 545), (-260, 635)),
-        (3.4, (-287, 645), (-270, 700), (-274, 765)),
-        (3.4, (-239, 646), (-238, 709), (-227, 765)),
-        (3.6, (-306, 688), (-200, 686)),
-        (3.0, (-304, 669), (-202, 669)),
-        (3.0, (-304, 732), (-202, 732)),
-        # Rear Main Building & science wings
+        (3.4, (-650, 588), (-330, 588)),
+        (3.4, (-650, 634), (-330, 634)),
+        (3.2, (-595, 536), (-595, 674)),
+        (3.2, (-515, 536), (-515, 674)),
+        (3.2, (-435, 536), (-435, 662)),
+        (3.2, (-380, 536), (-380, 662)),
+        # Rear Main Building, Tech Building & 1/2/3/5号院 science wings
         (3.4, (-348, 328), (-284, 321)),
-        (3.4, (-348, 424), (-200, 424)),
-        (3.2, (-275, 456), (-195, 456)),
-        (3.2, (-275, 492), (-195, 492)),
+        (3.4, (-348, 424), (-196, 424)),
+        (3.2, (-275, 456), (-196, 456)),
+        (3.2, (-275, 492), (-196, 492)),
         (3.2, (-295, 424), (-295, 528)),
         # West dorm courtyards & athletic perimeter
         *[(3.4, (-682, z - 5), (-655, z - 5), (-628, z + 3)) for z in (276, 343, 409)],
         *[(2.8, (-656, z - 22), (-655, z - 5), (-648, z + 22)) for z in (276, 343, 409)],
         *[(3.2, (x, 250), (x, 534)) for x in (-599, -556, -530, -466, -424, -390, -323)],
-        # Central & East teaching courts
-        (3.8, (33, 488), (26, 555), (13, 580), (18, 637)),
-        (3.2, (-10, 544), (14, 546), (26, 555), (47, 555)),
-        (3.0, (-6, 587), (13, 580), (48, 574)),
-        (3.6, (-12, 511), (46, 511)),
-        (3.4, (95, 395), (95, 470)),
-        (3.4, (61, 423), (165, 436)),
-        (3.0, (-44, 423), (16, 429)),
+        # Central & East teaching courts & 励耘学苑/留学生食堂 courtyard (south of 乐育路 Z <= 364)
         (3.4, (-120, 263), (-116, 291), (-85, 323)),
         (3.4, (-186, 276), (-64, 276)),
-        (3.2, (-186, 362), (-64, 362)),
-        (3.0, (-184, 440), (-142, 433), (-64, 433)),
-        (3.2, (-186, 516), (-64, 516)),
-        (3.2, (-125, 330), (-125, 605)),
+        (3.2, (-186, 355), (-64, 355)),
         (3.0, (74, 306), (166, 306)),
-        (3.0, (110, 286), (110, 328)),
+        (3.6, (114, 289), (114, 326)),
         (3.4, (105, 110), (105, 168)),
         (3.4, (115, 40), (115, 92)),
         (3.4, (-121, 194), (-121, 234)),
@@ -244,17 +250,16 @@ def exclusions_and_walks(road, stone, grass, facilities, apron):
         (3.2, (-185, 18), (-64, 18)),
         (3.2, (64, 18), (168, 18)),
         (3.2, (118, -42), (118, 38)),
-        # South & Southwest dormitories & dining courtyards (新乐群北广场、学五与清真食堂10m中庭通道)
-        (3.8, (-578, 61.6), (-496, 61.6)),
-        (5.4, (-619, 60.2), (-595, 60.2)),
-        (4.2, (-610, 59.8), (-610, 74.5)),
-        (4.2, (-583, 28.5), (-490, 28.5)),
-        (3.6, (-570, 24.0), (-570, 61.6)),
+        # South & Southwest dormitories, 新乐群北林荫草坪广场 & 学五/物美学子超市美食一条街
+        (3.8, (-582, 61.6), (-490, 61.6)),
+        (4.6, (-516.3, -18.0), (-516.3, 62.5)),
+        (4.0, (-516.3, 33.9), (-489.0, 33.9)),
+        (5.4, (-632.0, 27.5), (-608.0, 27.5)),
+        (4.4, (-620.2, 27.0), (-620.2, 74.5)),
+        (3.4, (-654.0, 27.5), (-585.0, 27.5)),
+        (3.4, (-686.0, 71.2), (-658.0, 71.2)),
         *[(3.4, (x, -45), (x, 76)) for x in (-644, -569, -489, -465, -416, -375, -336, -313, -274, -248, -231)],
         (3.2, (-318, 57), (-274, 53), (-233, 57)),
-        (3.2, (-650, 8), (-627, 8)),
-        (3.6, (-83.8, 515.5), (-83.8, 520.2)),
-        (4.0, (-83.2, 552.0), (-83.2, 556.5)),
         (3.2, (-670, 129), (-614, 129)),
         (3.4, (-278, 176), (-278, 204)),
         (3.8, (-240, 184), (-240, 204)),
@@ -395,8 +400,10 @@ def plant_points(beds, paths, raw_bldg, reserved_pts, verge_plant_guard):
     tree_sightline_guard = sh.union_all(
         [
             box(-538.0, 78.0, -523.0, 91.5),
-            box(-89.5, 507.0, -78.5, 520.6),
-            box(-616.5, 56.0, -603.5, 73.5),
+            box(-633.0, 20.5, -607.5, 36.0),
+            box(-559.0, -16.5, -539.0, -10.0),
+            box(103.0, 288.5, 123.0, 304.0),
+            box(-730.0, 203.8, -54.0, 208.2),
         ]
     )
     sh.prepare(reserved_guard)

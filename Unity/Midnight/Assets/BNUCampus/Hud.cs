@@ -141,25 +141,26 @@ namespace Bnu
         static readonly (float x,float z,string name,bool major)[] CampusLandmarks={
             (-9,25,"京师广场",true),(-44,12,"木铎",false),
             (-115,-8,"英东楼",false),(104,-2,"京师大厦",false),
-            (-150,128,"教九楼",false),(-108,253,"教七楼",false),
+            (-150,128,"教九楼",false),(-108,253,"教七楼",false),(-124,329,"电子楼",false),
             (-278,135,"四合院",true),(-240,262,"京师学堂",true),(-292,374,"科技楼",true),
             (-416,135,"邱季端体育馆",true),(-428,365,"东田径场",true),(-558,365,"西田径场",true),
             (-416,1,"学9楼",false),(-275,18,"学16楼",false),(-550,138,"学6/7/17/18",false),
-            (-660,138,"学5楼",false),(-674,22,"兰蕙公寓",false),(-550,6,"学五食堂",false),(-542,46,"清真食堂",false),
-            (-610,22,"新乐群食堂",false),(-505,48,"学子超市",false),(-440,-34,"学10–15楼",false),
+            (-660,138,"学5楼",false),(-674,22,"兰蕙公寓·餐厅",false),(-674,66,"天猫校园",false),
+            (-620,6,"新乐群食堂",false),(-549,38,"学五食堂",false),(-549,-4,"民族餐厅(学八)",false),
+            (-503,48,"物美学子超市",false),(-503,10,"大浴室·美食街",false),(-440,-34,"学10–15楼",false),
             (-662,243,"学4楼",false),(-662,310,"学3楼",false),(-662,376,"学2楼",false),(-662,442,"学1楼",false),
-            (103,215,"新松公寓",false),(114,296,"留学生公寓",false),(112,275,"留学生食堂",false),
-            (-576,556,"化学楼",false),(-396,556,"生地楼",false),
-            (-143,613,"校医院",false),(-146,535,"教工食堂",false),(-88,535,"实习餐厅",false),(-83,572,"学三食堂",false),(-94,417,"物美超市",false),
-            (-566,710,"生物园",true),(-490,-155,"南院",false)
+            (-660,483,"田家炳艺术楼",false),(-508,498,"学生活动中心",false),(-391,507,"环科楼",false),
+            (103,215,"新松公寓",false),(114,334,"留学生公寓",false),(112,275,"留学生食堂(学六)",false),
+            (-576,584,"化学楼",false),(-396,588,"生地楼",false),(-593,653,"档案馆",false),
+            (-566,710,"生物园",true)
         };
         void ToggleBigMap(){
             bigMap=!bigMap;
             bigMapDragging=false;
             if(bigMap){
                 showMap=false;
-                bigMapCenter=new Vector2(Position.x,Position.z);
-                bigMapOrtho=Mathf.Clamp(bigMapOrtho,70f,560f);
+                bigMapCenter=new Vector2(Mathf.Clamp(Position.x,-710f,176f),Mathf.Clamp(Position.z,-55f,748f));
+                bigMapOrtho=Mathf.Clamp(bigMapOrtho,70f,460f);
                 bigMapDirty=true;
                 Release();
             }else{
@@ -290,10 +291,10 @@ namespace Bnu
             float zoomMag=240f/bigMapOrtho;
             Label(px+16,py+12,240,"北师大海淀校园  ·  大地图",18,White);
             Label(px+242,py+15,96,"缩放 "+zoomMag.ToString("0.0")+"×",14,Gold);
-            if(GUI.Button(new Rect(px+pw-268,py+10,36,28),"-",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*1.28f,70f,560f);bigMapDirty=true;}
-            if(GUI.Button(new Rect(px+pw-226,py+10,36,28),"+",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*0.78f,70f,560f);bigMapDirty=true;}
-            if(GUI.Button(new Rect(px+pw-184,py+10,54,28),"定位",btnStyle)){bigMapCenter=new Vector2(Position.x,Position.z);bigMapOrtho=200f;bigMapDirty=true;}
-            if(GUI.Button(new Rect(px+pw-124,py+10,54,28),"全校",btnStyle)){bigMapCenter=new Vector2(-280f,340f);bigMapOrtho=520f;bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-268,py+10,36,28),"-",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*1.28f,70f,460f);bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-226,py+10,36,28),"+",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*0.78f,70f,460f);bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-184,py+10,54,28),"定位",btnStyle)){bigMapCenter=new Vector2(Mathf.Clamp(Position.x,-710f,176f),Mathf.Clamp(Position.z,-55f,748f));bigMapOrtho=200f;bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-124,py+10,54,28),"全校",btnStyle)){bigMapCenter=new Vector2(-268f,346f);bigMapOrtho=445f;bigMapDirty=true;}
             if(GUI.Button(new Rect(px+pw-64,py+10,52,28),"关闭",btnStyle)){ToggleBigMap();return;}
 
             Rect mapRect=new Rect(px+12f,py+46f,mapSz,mapSz);
@@ -306,12 +307,12 @@ namespace Bnu
                 Vector2 delta=ev.mousePosition-bigMapLastMouse;
                 bigMapLastMouse=ev.mousePosition;
                 float worldPerPx=(bigMapOrtho*2f)/mapSz;
-                bigMapCenter.x=Mathf.Clamp(bigMapCenter.x-delta.x*worldPerPx,-730f,180f);
-                bigMapCenter.y=Mathf.Clamp(bigMapCenter.y+delta.y*worldPerPx,-240f,815f);
+                bigMapCenter.x=Mathf.Clamp(bigMapCenter.x-delta.x*worldPerPx,-710f,176f);
+                bigMapCenter.y=Mathf.Clamp(bigMapCenter.y+delta.y*worldPerPx,-55f,748f);
                 bigMapDirty=true;ev.Use();
             }else if(ev.type==EventType.ScrollWheel&&mapRect.Contains(ev.mousePosition)){
                 float factor=ev.delta.y<0f?0.84f:1.19f;
-                bigMapOrtho=Mathf.Clamp(bigMapOrtho*factor,70f,560f);
+                bigMapOrtho=Mathf.Clamp(bigMapOrtho*factor,70f,460f);
                 bigMapDirty=true;ev.Use();
             }
 
