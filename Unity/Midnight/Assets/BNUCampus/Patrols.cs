@@ -67,9 +67,9 @@ namespace Bnu
                 P(-28,12),P(28,16),P(-55,15),P(55,15),P(-95,42),P(-62,88),
                 P(62,88),P(-95,128),P(95,128),P(92,56),P(-95,205),P(95,198),
                 P(0,224),P(-55,265),
-                // North Campus & East Approaches (8)
+                // North Campus & East Approaches (8, strictly inside school perimeter)
                 P(62,250),P(62,310),P(105,350),P(-55,355),P(-180,355),P(-290,460),
-                P(-430,490),P(-150,450)
+                P(-430,490),P(-250,425)
             };
             for(int i=0;i<spots.Length;i++){
                 Vector3 pos=spots[i];

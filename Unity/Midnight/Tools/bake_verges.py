@@ -22,9 +22,19 @@ def geometry(path):
             yield v['p'], v['c'], faces
 
 
+def in_removed_family_zone(x, z):
+    return (
+        ((x > -186.8) & (z > 366.8))
+        | ((x > -318.0) & (z > 541.6))
+        | ((x > -466.5) & (z > 666.6))
+        | (z > 748.6)
+        | ((x < -667.5) & (z > 543.8) & ~((x <= -702.4) & (z <= 547.2)))
+    )
+
+
 def campus(p):
     x, z = p.T
-    return (x > -710) & (x < 170) & (z > -38) & (z < 800)
+    return (x > -710) & (x < 170) & (z > -38) & (z < 748.5) & ~in_removed_family_zone(x, z)
 
 
 def boxes(p, dimensions):
@@ -68,7 +78,7 @@ def beds(triangles):
             mid = edge + sign * 1.6
             for t in range(int(np.ceil(start)) + 2, int(end) - 2):
                 x, z = (t, mid) if axis == 0 else (mid, t)
-                if not (-708 < x < 165 and -36 < z < 796):
+                if not (-708 < x < 165 and -36 < z < 747) or bool(in_removed_family_zone(np.array(x), np.array(z))):
                     continue
                 # Preserve the existing paved forecourt, formal lawns and bell axis.
                 if -55 < x < 55 and z < 161:
@@ -93,14 +103,14 @@ def bake(path):
     lights = pits = spans = None
     for p, c, faces in geometry(path):
         tags = c[:, 3]
-        if np.sum(tags == 14) > 10000 and np.max(p[:, 1]) < 8.3:
+        if np.sum(tags == 14) > 5000 and np.max(p[:, 1]) < 8.3:
             lights = boxes(p[tags == 14], [.047, .261, .632])
-        if np.sum(tags == 208) > 80000 and np.any(tags == 96):
+        if np.sum(tags == 208) > 25000 and np.any(tags == 96):
             pits = boxes(p[tags == 208], [.047, 1.62, 1.62])
-        if set(np.unique(tags)) == {140, 208} and len(p) > 10000 and p[:, 1].max() < .05:
+        if set(np.unique(tags)) == {140, 208} and len(p) > 5000 and p[:, 1].max() < .05:
             spans = beds(p[faces])
             break
-    if lights is None or pits is None or not spans or len(lights) < 400 or len(pits) < 1500:
+    if lights is None or pits is None or not spans or len(lights) < 280 or len(pits) < 1000:
         raise ValueError('Review the updated road geometry before rebaking')
     print(len(lights), 'lamps,', len(pits), 'pits,', len(spans), 'verges')
     with (ROOT / 'Assets/BNUCampus/Resources/BNUVerges.bytes').open('wb') as f:

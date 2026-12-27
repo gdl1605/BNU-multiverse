@@ -162,7 +162,9 @@ namespace MidnightServer
             foreach (var box in HedgeCover.Shared.boxes)
                 Ensure(!campus.Free(box.center)&&campus.Free(campus.WalkerStart(box.center)),"cover index and spawn");
             int trunkTotal=CampusTrunks.Data.Length/3;
-            Ensure(trunkTotal>=3400,"all campus trees have trunk colliders "+trunkTotal);
+            Ensure(trunkTotal>=2150,"all inside-campus trees have trunk colliders "+trunkTotal);
+            Ensure(!campus.Free(Campus.P(-100,450))&&!campus.Free(Campus.P(0,700))&&!campus.Free(Campus.P(-685,650)),"family area sealed off");
+            Ensure(campus.Free(Campus.P(-516.3f,48))&&campus.Free(Campus.P(-620,35)),"food alley and Xinlequn north lawn open");
             for (int ti=0;ti<CampusTrunks.Data.Length;ti+=3)
             {
                 var tp=Campus.P(CampusTrunks.Data[ti],CampusTrunks.Data[ti+1]);

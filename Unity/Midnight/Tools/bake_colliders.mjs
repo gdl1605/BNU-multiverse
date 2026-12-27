@@ -7,9 +7,7 @@ import { pathToFileURL } from 'url';
 
 const campusDir = process.argv[2] || 'D:/BNU校园共建/BNU-midnight-git/campus/v2';
 const outWallsCs = process.argv[3] || 'D:/BNU游戏/Assets/BNUCampus/CampusWalls.cs';
-const foliageBytes = process.argv[4] || 'D:/BNU游戏/Assets/BNUCampus/Resources/BNUFoliage.bytes';
-const outTrunksCs = process.argv[5] || 'D:/BNU游戏/Assets/BNUCampus/CampusTrunks.cs';
-const meshoptPath = process.argv[6] || 'D:/BNU校园共建/BNU-midnight-git/node_modules/meshoptimizer/meshopt_decoder.mjs';
+const meshoptPath = [process.argv[4], process.argv[5], process.argv[6]].find(a => a && a.endsWith('.mjs')) || 'D:/BNU校园共建/BNU-midnight-git/node_modules/meshoptimizer/meshopt_decoder.mjs';
 
 const { MeshoptDecoder } = await import(pathToFileURL(meshoptPath).href);
 await MeshoptDecoder.ready;
@@ -105,11 +103,20 @@ const LAYERS = [
   'north', 'south', 'stadium', 'gate', 'bell', 'garden', 'square'
 ];
 const SKIP_NODE = /Sign|晨练|传球|旗绸|面层|标线|篮球场|网球场|排球|小操场|球门|围网|照明|中庭和石板路|天际线|铺装|草坪|路灯|门牌|布告栏|芭蕉|叶脉|冷|冷凝/i;
-// Dining & supermarket nodes rebuilt 1:1 from satellite footprints & real photos in Tools/bake_campus.mjs
+// Dining & supermarket nodes rebuilt 1:1 from 2024-2026 photos & official BNU map in Tools/bake_campus.mjs
 const REPLACED_DINING_NODES = new Set([
-  '新乐群食堂', '锅炉房南站', '学五学八食堂', '学子超市', '澡堂',
-  '职工食堂', '实习餐厅', '三食堂', '物美超市', '留学生食堂'
+  '新乐群食堂', '锅炉房南站', '学五学八食堂', '学子超市', '澡堂', '留学生食堂'
 ]);
+
+// Exclude deleted 家属区 (Residential Community) outside the BNU school perimeter.
+function inRemovedFamilyZone(x, z) {
+  if (x > -186.8 && z > 366.8) return true;
+  if (x > -318.0 && z > 541.6) return true;
+  if (x > -466.5 && z > 666.6) return true;
+  if (z > 748.6) return true;
+  if (x < -667.5 && z > 543.8 && !(x <= -702.4 && z <= 547.2)) return true;
+  return false;
+}
 
 let wallTris = 0;
 for (const name of LAYERS) {
@@ -173,6 +180,8 @@ for (const name of LAYERS) {
       }
       for (let i = 0; i < idx.length; i += 3) {
         const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+        const tcx = (wx[a] + wx[b] + wx[c]) / 3, tcz = (wz[a] + wz[b] + wz[c]) / 3;
+        if (inRemovedFamilyZone(tcx, tcz)) continue;
         rasterWallTri(wx[a], wy[a], wz[a], wx[b], wy[b], wz[b], wx[c], wy[c], wz[c]);
         wallTris++;
       }
@@ -200,31 +209,35 @@ markBox(-185.4, 89.2, -181.4, 91.9);
 // 敬文讲堂西侧外挑大台阶门廊 (X in [-180.6, -176.4], Z in [242.0, 252.5])
 markBox(-180.6, 242.0, -176.4, 252.5);
 
-// Rebuilt Campus Cafeterias & Supermarkets (1:1 synced with buildReplacedDiningNode in Tools/bake_campus.mjs!)
-// 1. 新乐群食堂 (N-S main body + North L-head + corner towers + vestibule/flowerbed) & 中水站
-markBox(-625.5, -12.5, -594.5, 54.6);
-markBox(-635.5, 38.5, -625.5, 51.5);
-markBox(-625.5, 52.5, -619.0, 56.2);
-markBox(-601.0, 52.5, -594.5, 56.2);
-markBox(-614.2, 54.6, -605.8, 59.5);
-markBox(-639.5, 12.0, -630.0, 26.5);
-// 2. 学五食堂 (South) + 西侧小吃窗口街 & 清真食堂/学八食堂 (North, leaving Z=23.5..33.5 10m courtyard walk open!)
-markBox(-578.0, -12.5, -522.5, 23.5);
-markBox(-579.6, -3.0, -578.0, 18.5);
-markBox(-562.5, 33.5, -522.5, 58.5);
-// 3. 学子超市 & 大浴室
-markBox(-518.0, 36.5, -492.0, 60.0);
-markBox(-518.0, -12.5, -492.0, 31.0);
-// 4. 教工第一食堂(教工之家) & 实习餐厅(含南侧垂花门楼翼墙) & 学三食堂
-markBox(-174.2, 520.2, -119.2, 549.8);
-markBox(-109.0, 520.4, -67.2, 549.4);
-markBox(-87.8, 517.6, -85.7, 520.4);
-markBox(-81.9, 517.6, -79.8, 520.4);
-markBox(-105.8, 556.8, -60.5, 587.0);
-// 5. 物美超市, 留学生食堂 & 励耘超市
-markBox(-125.3, 407.0, -64.5, 427.0);
+// Rebuilt Inside-Campus Cafeterias & Supermarkets (1:1 synced with buildReplacedDiningNode in Tools/bake_campus.mjs!)
+// 1. 新乐群食堂 (true South-side E-W body + NW/NE 4F corner wings + North vestibule) & 中水站
+markBox(-651.2, -12.0, -589.2, 20.8);
+markBox(-651.2, 20.8, -632.8, 22.4);
+markBox(-607.6, 20.8, -589.2, 22.4);
+markBox(-625.4, 20.8, -615.0, 23.9);
+markBox(-605.5, 30.5, -589.5, 58.0);
+// 2. 学五食堂 (North/Center 2F) + 学生第八食堂/民族餐厅 (South 2F, continuous N-S complex)
+markBox(-579.6, -12.6, -518.6, 59.6);
+markBox(-557.8, -14.8, -540.2, -12.6);
+// 3. 物美学子超市 (1-story ONLY, leaving 5.2m walkable 美食一条街 alley X in [-518.6, -514.0]!) & 大浴室/肯德基商业楼
+markBox(-514.0, 36.4, -492.4, 60.6);
+markBox(-514.0, -12.6, -492.4, 31.4);
+// 4. 学生服务区商店 (天猫校园 24h, north of 兰蕙公寓) & 兰蕙餐厅门厅
+markBox(-686.0, 63.2, -661.2, 69.6);
+markBox(-659.9, 19.6, -658.2, 24.4);
+// 5. 学生第六食堂 · 留学生食堂 (East Gate 励耘学苑内)
 markBox(94.5, 261.0, 129.5, 289.0);
-markBox(-219.0, 759.0, -205.0, 770.0);
+markBox(107.2, 289.0, 120.8, 292.1);
+
+// Stepped North & Northeast School Perimeter Fence sealing off deleted 家属区
+const FENCE_CHAIN = [
+  [164.2, 366.8], [-186.8, 366.8], [-186.8, 541.6], [-318.0, 541.6],
+  [-318.0, 666.6], [-466.5, 666.6], [-466.5, 748.6], [-667.5, 748.6],
+  [-667.5, 543.8], [-702.6, 543.8]
+];
+for (let i = 0; i < FENCE_CHAIN.length - 1; i++) {
+  markSeg(FENCE_CHAIN[i][0], FENCE_CHAIN[i][1], FENCE_CHAIN[i + 1][0], FENCE_CHAIN[i + 1][1]);
+}
 
 for (let i = 0; i < grid.length; i++) if (grid[i]) rawWallCells++;
 console.log(`Rasterized ${wallTris.toLocaleString()} tris -> ${rawWallCells.toLocaleString()} raw wall cells`);
@@ -251,7 +264,9 @@ while (qh < qt) {
 const solid = new Uint8Array(GW * GH);
 let solidCount = 0;
 for (let i = 0; i < grid.length; i++) {
-  if (!reachable[i]) { solid[i] = 1; solidCount++; }
+  const gx = i % GW, gz = (i - gx) / GW;
+  const wx = MIN_X + gx + 0.5, wz = MIN_Z + gz + 0.5;
+  if (!reachable[i] || inRemovedFamilyZone(wx, wz)) { solid[i] = 1; solidCount++; }
 }
 console.log(`After interior flood-fill: ${solidCount.toLocaleString()} solid cells (${(100 * solidCount / grid.length).toFixed(1)}% of campus), ${qt.toLocaleString()} walkable cells`);
 
@@ -264,12 +279,13 @@ function isFreeWithRadius(x, z, r = 0.35) {
   return !isSolidAt(x - r, z - r) && !isSolidAt(x + r, z - r) && !isSolidAt(x - r, z + r) && !isSolidAt(x + r, z + r);
 }
 
-// Verify key campus doors, starts, and west road
+// Verify key campus doors, starts, food alley, Xinlequn lawn and west road
 const checkPts = [
   ['Spawn', -554, 79], ['Start1', 111, 42], ['Start2', -667, 287], ['Start3', 42, 357],
   ['教二楼', 115, 65], ['教四楼', 112, 172], ['教八楼', -112, 172], ['教十楼', -115, 58],
   ['前主楼', 0, 123], ['东门', 163, 355], ['图书馆', 0, 232], ['教三楼', 135, 128],
-  ['杏坛路', -728, 206], ['学八楼', -416, 56], ['总务处', -55, 42]
+  ['杏坛路', -728, 206], ['学八楼', -416, 56], ['总务处', -55, 42], ['生实', -396, 552],
+  ['美食街北', -516.3, 48], ['美食街南', -516.3, 8], ['新乐群北', -620.2, 32]
 ];
 for (const [label, x, z] of checkPts) {
   console.log(`  Check ${label.padEnd(8)} (${x},${z}): ${isFreeWithRadius(x, z) ? 'FREE' : 'BLOCKED!'}`);
@@ -365,44 +381,3 @@ lines.push('    }');
 lines.push('}');
 fs.writeFileSync(outWallsCs, lines.join('\n') + '\n', 'utf8');
 console.log(`Wrote ${outWallsCs} (${fs.statSync(outWallsCs).size.toLocaleString()} bytes)`);
-
-// Also regenerate CampusTrunks.cs from BNUFoliage.bytes for full campus (skip shrubs/hedges & any near doors/roads)
-if (fs.existsSync(foliageBytes)) {
-  const fb = fs.readFileSync(foliageBytes);
-  const cnt = fb.readInt32LE(4);
-  const trunks = [];
-  const keepClear = [
-    [-554, 79], [111, 42], [-667, 287], [42, 357],
-    [115, 65], [112, 172], [-112, 172], [-115, 58], [0, 123], [163, 355],
-    [0, 232], [135, 128], [-728, 206], [-416, 56], [-55, 42]
-  ];
-  for (let i = 0; i < cnt; i++) {
-    const o = 8 + i * 24;
-    const kind = fb.readUInt8(o);
-    if (kind >= 4) continue; // skip shrubs & hedges (walkable)
-    const x = fb.readFloatLE(o + 4);
-    const z = fb.readFloatLE(o + 12);
-    const sc = fb.readFloatLE(o + 20);
-    if (x < -736 || x > 170 || z < -50 || z > 815) continue;
-    if (isSolidAt(x, z)) continue; // already inside building wall
-    if (Math.abs(z - 206) < 2.2 && x >= -730 && x <= -54) continue; // keep west road clear
-    if (keepClear.some(([kx, kz]) => Math.hypot(x - kx, z - kz) < 4.5)) continue;
-    const r = Math.max(0.28, Math.min(0.62, 0.34 * sc)) + 0.32;
-    trunks.push(+x.toFixed(2), +z.toFixed(2), +(r * r).toFixed(3));
-  }
-  const tLines = [
-    '// Auto-generated by Tools/bake_colliders.mjs from BNUFoliage.bytes.',
-    '// Each triple is (x, z, (trunkRadius + playerRadius)^2) for solid campus trees.',
-    'namespace Bnu',
-    '{',
-    '    public static class CampusTrunks',
-    '    {',
-    '        public static readonly float[] Data = {'
-  ];
-  for (let i = 0; i < trunks.length; i += 18) {
-    tLines.push('            ' + trunks.slice(i, i + 18).map(v => v + 'f').join(',') + (i + 18 < trunks.length ? ',' : ''));
-  }
-  tLines.push('        };', '    }', '}');
-  fs.writeFileSync(outTrunksCs, tLines.join('\n') + '\n', 'utf8');
-  console.log(`Wrote ${outTrunksCs} (${trunks.length / 3} solid tree trunks)`);
-}

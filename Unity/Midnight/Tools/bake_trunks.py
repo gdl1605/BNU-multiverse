@@ -65,6 +65,8 @@ def build_hedges(doors, starts, bikes, solid):
     pos += 4
 
     def place(cx, cz, east):
+        if abs(cz - 206.0) < 3.2 and -730.0 < cx < -54.0:
+            return
         for dx, dz in doors:
             if (cx - dx) ** 2 + (cz - dz) ** 2 < 64.0:
                 return
@@ -138,6 +140,8 @@ def bake(out_cs=ASSETS / "CampusTrunks.cs"):
 
     def add_trunk(x, z, r_wood):
         if x < -736 or x > 173 or z < -53 or z > 815:
+            return
+        if abs(z - 206.0) < 2.2 and -730.0 <= x <= -54.0:
             return
         if near_spawn_or_door(x, z):
             return

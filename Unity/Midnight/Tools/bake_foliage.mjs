@@ -10,6 +10,16 @@ const outFile = args[1] || 'D:/BNU游戏/Assets/BNUCampus/Resources/BNUFoliage.b
 const meshoptPath = args[2] || 'D:/BNU校园共建/BNU-Unity-Share/node_modules/meshoptimizer/meshopt_decoder.mjs';
 
 const MIN_X = -755, MAX_X = 220, MIN_Z = -270, MAX_Z = 840;
+
+// Exclude deleted 家属区 (Residential Community) outside the main BNU school perimeter.
+function inRemovedFamilyZone(x, z) {
+  if (x > -186.8 && z > 366.8) return true;
+  if (x > -318.0 && z > 541.6) return true;
+  if (x > -466.5 && z > 666.6) return true;
+  if (z > 748.6) return true;
+  if (x < -667.5 && z > 543.8 && !(x <= -702.4 && z <= 547.2)) return true;
+  return false;
+}
 const TYPES = {
   5120: [1, 'getInt8'], 5121: [1, 'getUint8'],
   5122: [2, 'getInt16'], 5123: [2, 'getUint16'],
@@ -114,6 +124,7 @@ const TYPES = {
         const wy = trns[i * 3 + 1] * nScl[1] + nTrn[1];
         const wz = -(trns[i * 3 + 2] * nScl[2] + nTrn[2]);
         if (wx < MIN_X || wx > MAX_X || wz < MIN_Z || wz > MAX_Z) continue;
+        if (inRemovedFamilyZone(wx, wz)) continue;
         let yawDeg = 0;
         if (rots) {
           const qx = rots[i * 4], qy = rots[i * 4 + 1], qz = rots[i * 4 + 2], qw = rots[i * 4 + 3];
