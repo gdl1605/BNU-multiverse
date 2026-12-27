@@ -79,3 +79,7 @@ NightReview.Run 还输出 dorm、lane、verge、west、hall、plaza。固定机�
 ## 迷雾
 
 运行 NightReview.Run。avenue、mist-night 对比黄昏与入夜，mist-night、mist-drift 相差 40 秒，核对远雾有变而近处路缘清晰。看 distance、mist-actors 中 28 和 50 米的人物，再检查 mist-court 和夜怪。WebGL 进大厅和单人局，查看远方路口、绿篱与灯下步道，确认无着色器报错。
+
+## 启动界面
+
+参见[月夜加载页](Plans/Loading.md)。测试独立 WebGL 和项目站点，观察进度单调到 100%，故障重试后可进入大厅。复查移动窄屏、单人局和校园 places 模式。

@@ -67,17 +67,18 @@ namespace Bnu
             for(int i=0;i<4;i++) Box(x-4+i,y+23+i,8-i*2,1,tint);
         }
         void DrawLoadingScreen(){
+            if(webPoster)return;
             float h=Screen.height*width/Screen.width;
-            Evening(h);TitleBlock(width*.06f,h*.19f);
-            float px=width*.06f,py=h*.75f-144;
-            Label(px,py+136,492,loadStatus,17,White);
-            Box(px,py+182,420,4,Ocean);
-            Box(px,py+182,420*Mathf.Clamp01(loadProgress),4,Coral);
-            Label(px,py+202,492,Mathf.RoundToInt(loadProgress*100)+"%   /   BNU   HAIDIAN",14,Paper);
-            if(!string.IsNullOrEmpty(campusError)){
-                Label(px+34,py+234,492,campusError,13,Danger);
-                if(GUI.Button(new Rect(px+34,py+258,180,32),"重试加载",btnStyle))RetryLoadCampus();
-            }
+            Evening(h);
+            Box(0,0,width,h,new Color(0,0,0,.22f));
+            TitleBlock(width*.75f-174,h*.33f-65);
+            float x=width*.078f,y=h*.86f,w=width-2*x;
+            Box(x,y,w,2,BorderCol);
+            Box(x,y,w*Mathf.Clamp01(loadProgress),2,White);
+            ShadowLabel(x,y+10,w-140,loadStatus,15,White);
+            if(string.IsNullOrEmpty(campusError)){
+                RightLabel(x+w-96,y+10,96,Mathf.FloorToInt(loadProgress*100)+"%",15,White);
+            }else if(Tap(x+w-120,y+8,120,36,"重试加载",Highlight,White))RetryLoadCampus();
         }
         static readonly string[] headings={"N","NE","E","SE","S","SW","W","NW"};
         void DrawCompass(){
