@@ -41,8 +41,8 @@ namespace Bnu
         };
         static readonly string[] ScModelAnims = { "待机", "行走", "追击/奔跑", "跳跃/蹦跳", "眩晕/定身", "攻击动画" };
         static readonly string[] ScCritLabels = { "奶蛙·黄 枪", "奶蛙·粉 枪", "奶狗 枪", "奶鼠 喷子" };
-        static readonly string[] ScCritModes = { "腰射持握", "右键双耳开镜", "持续连射", "R 挤压换弹" };
-        static readonly string[] ScGearLabels = { "粉笔 (抛掷)", "签字笔 (近战)", "课本 (拍/投)", "自行车车把", "电动车车把" };
+        static readonly string[] ScCritModes = { "腰射持握", "右键双耳开镜", "持续连射", "挤压换弹" };
+        static readonly string[] ScGearLabels = { "粉笔", "签字笔", "课本", "自行车车把", "电动车车把" };
 
         static void SetLayerRecursive(GameObject go, int layer)
         {
@@ -417,7 +417,7 @@ namespace Bnu
             for (int i = 0; i < 3; i++)
             {
                 bool active = scTab == i;
-                if (Tap(lx + 14 + i * 105, 88, 100, 34, tabs[i], active ? Gold : InkSoft, active ? InkDeep : White, 14))
+                if (Tap(lx + 14 + i * 105, 88, 100, 34, tabs[i], active ? Highlight : InkSoft, active ? InkDeep : White, 14))
                 {
                     if (scTab != i) { scTab = i; RebuildShowcaseSubject(); }
                 }
@@ -435,7 +435,7 @@ namespace Bnu
                 {
                     int col = i % 2, row = i / 2;
                     bool sel = scModelIdx == i;
-                    if (Tap(lx + 14 + col * 158, 208 + row * 33, 152, 30, ScRoleNames[i], sel ? new Color(.30f, .24f, .06f, .95f) : InkSoft, sel ? Gold : White, 13))
+                    if (Tap(lx + 14 + col * 158, 208 + row * 33, 152, 30, ScRoleNames[i], sel ? Highlight : InkSoft, sel ? Gold : White, 13))
                     {
                         scModelIdx = i; RebuildShowcaseSubject();
                     }
@@ -447,7 +447,7 @@ namespace Bnu
                 {
                     int col = i % 2, row = i / 2;
                     bool sel = scModelAnim == i;
-                    if (Tap(lx + 14 + col * 158, 450 + row * 38, 152, 32, ScModelAnims[i], sel ? Gold : InkSoft, sel ? InkDeep : White, 13))
+                    if (Tap(lx + 14 + col * 158, 450 + row * 38, 152, 32, ScModelAnims[i], sel ? Highlight : InkSoft, sel ? InkDeep : White, 13))
                         scModelAnim = i;
                 }
 
@@ -468,7 +468,7 @@ namespace Bnu
                 {
                     int col = i % 2, row = i / 2;
                     bool sel = scCritIdx == i;
-                    if (Tap(lx + 14 + col * 158, 166 + row * 42, 152, 36, ScCritLabels[i], sel ? new Color(.30f, .24f, .06f, .95f) : InkSoft, sel ? Gold : White, 14))
+                    if (Tap(lx + 14 + col * 158, 166 + row * 42, 152, 36, ScCritLabels[i], sel ? Highlight : InkSoft, sel ? Gold : White, 14))
                     {
                         scCritIdx = i; RebuildShowcaseSubject();
                     }
@@ -480,10 +480,10 @@ namespace Bnu
                 {
                     bool sel = scCritMode == i;
                     string modeLabel = (i == 2 && scCritIdx == 3) ? "3 发散射喷子开火"
-                        : (i == 3 && scCritIdx == 3) ? "R 拉尾回弹叫两声换弹"
-                        : (i == 3 && scCritIdx != 2) ? "R 转身捧腹大笑换弹"
+                        : (i == 3 && scCritIdx == 3) ? "拉尾回弹叫两声换弹"
+                        : (i == 3 && scCritIdx != 2) ? "转身捧腹大笑换弹"
                         : ScCritModes[i];
-                    if (Tap(lx + 14, 302 + i * 44, lw - 28, 36, modeLabel, sel ? Gold : InkSoft, sel ? InkDeep : White, 14))
+                    if (Tap(lx + 14, 302 + i * 44, lw - 28, 36, modeLabel, sel ? Highlight : InkSoft, sel ? InkDeep : White, 14))
                     {
                         scCritMode = i; scAnimClock = 0f;
                     }
@@ -491,10 +491,10 @@ namespace Bnu
 
                 Box(lx + 14, 488, lw - 28, 1, BorderCol);
                 Label(lx + 16, 498, 300, "观察视角切换", 14, Fog);
-                if (Tap(lx + 14, 528, 152, 36, "第一人称视角", scFirstPerson ? Gold : InkSoft, scFirstPerson ? InkDeep : White, 14)) scFirstPerson = true;
-                if (Tap(lx + 172, 528, 152, 36, "360° 自由检视", !scFirstPerson ? Gold : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 135f; scPitch = 14f; }
+                if (Tap(lx + 14, 528, 152, 36, "第一人称视角", scFirstPerson ? Highlight : InkSoft, scFirstPerson ? InkDeep : White, 14)) scFirstPerson = true;
+                if (Tap(lx + 172, 528, 152, 36, "360° 自由检视", !scFirstPerson ? Highlight : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 135f; scPitch = 14f; }
                 string tip1 = scCritIdx == 2 ? "左手握前两条腿 · 右手握后两条腿" : scCritIdx == 3 ? "3发散射喷子 (近一枪死 / 远衰减散射)" : "左手握前两条腿 · 右手握后两条腿";
-                string tip2 = scCritIdx == 2 ? "双耳居中对准单点 · R 挤压并回头叫两声" : scCritIdx == 3 ? "R 长拉尾巴弹回 · 转身叫两声换弹" : "R 转过来面朝玩家捧腹大笑换弹";
+                string tip2 = scCritIdx == 2 ? "双耳居中对准单点 · 挤压并回头叫两声" : scCritIdx == 3 ? "长拉尾巴弹回 · 转身叫两声换弹" : "转过来面朝玩家捧腹大笑换弹";
                 Label(lx + 16, 574, 310, tip1, 12, Fog);
                 Label(lx + 16, 596, 310, tip2, 12, Fog);
             }
@@ -504,15 +504,15 @@ namespace Bnu
                 for (int i = 0; i < ScGearLabels.Length; i++)
                 {
                     bool sel = scGearIdx == i;
-                    if (Tap(lx + 14, 166 + i * 44, lw - 28, 36, ScGearLabels[i], sel ? Gold : InkSoft, sel ? InkDeep : White, 14))
+                    if (Tap(lx + 14, 166 + i * 44, lw - 28, 36, ScGearLabels[i], sel ? Highlight : InkSoft, sel ? InkDeep : White, 14))
                     {
                         scGearIdx = i; RebuildShowcaseSubject();
                     }
                 }
                 Box(lx + 14, 396, lw - 28, 1, BorderCol);
                 if (Tap(lx + 14, 412, lw - 28, 36, scGearPlay ? "● 正在循环播放动作" : "○ 静置展示", InkSoft, scGearPlay ? Gold : White, 14)) scGearPlay = !scGearPlay;
-                if (Tap(lx + 14, 462, 152, 36, "第一人称视角", scFirstPerson ? Gold : InkSoft, scFirstPerson ? InkDeep : White, 14)) scFirstPerson = true;
-                if (Tap(lx + 172, 462, 152, 36, "360° 自由检视", !scFirstPerson ? Gold : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 140f; scPitch = 12f; }
+                if (Tap(lx + 14, 462, 152, 36, "第一人称视角", scFirstPerson ? Highlight : InkSoft, scFirstPerson ? InkDeep : White, 14)) scFirstPerson = true;
+                if (Tap(lx + 172, 462, 152, 36, "360° 自由检视", !scFirstPerson ? Highlight : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 140f; scPitch = 12f; }
             }
 
             // Bottom camera zoom buttons

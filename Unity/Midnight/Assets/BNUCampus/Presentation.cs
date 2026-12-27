@@ -207,41 +207,40 @@ namespace Bnu
         void DrawKit(){
             if(Connected){
                 string room=Shareable?activeRoomCode+"    F9  邀请":IsLanHost?hostAddress:address;
-                ShadowLabel(24,18,269,room,13,White);
+                ShadowLabel(24,46,269,room,13,White);
             }
             foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
-                Pin(p.pos+Vector3.up*2.14f,"P"+(p.id+1)+" "+(int)p.health,p.team==me.team?PubgTeal:Danger,84);
+                Pin(p.pos+Vector3.up*2.14f,(p.team==me.team?"友 ":"敌 ")+"P"+(p.id+1)+" "+(int)p.health,p.team==me.team?PubgTeal:Danger,84);
             if(me.hitTimer>0)Center(328,"×",36,Danger);
             if(me.ride>=0)return;
-            float right=width-234;
-            for(int i=4;i>=1;i--){
-                Item item=i==4?Item.Critter:(Item)i;
-                if(item==Item.Critter?me.critterKind<0:item==Item.Pen?!me.pen:item==Item.Book?!me.bookOwned:me.ammo<=0)continue;
-                right-=62;
+            float x=width-226;
+            for(int i=0;i<4;i++){
+                Item item=i==3?Item.Critter:(Item)(i+1);
+                if(!Owned(item)&&me.weapon!=item)continue;
+                float y=292+i*39;
                 bool active=me.weapon==item;
-                Box(right,663,59,32,active?White:InkSoft);
-                Color tint=active?InkDeep:Fog;
-                Label(right+3,665,16,i.ToString(),12,tint,true);
-                ItemIcon(right+23,669,item,tint);
-            }
-            if(me.weapon==Item.Critter&&me.critterKind>=0){
-                string cname=Students.CritterNames[Mathf.Clamp(me.critterKind,0,3)];
-                int mCap=Runner.CritterMagCap(me.critterKind);
-                if(me.critterReload>0f){
-                    string rMsg=me.critterKind==2?"  ·  挤压换弹中…":me.critterKind==3?"  ·  拉尾回弹叫两声换弹中…":"  ·  转身捧腹大笑换弹中…";
-                    Center(614,cname+rMsg,17,Gold);
-                }else{
-                    RightLabel(width/2-83,607,76,me.critterMag+"/"+mCap,26,me.critterMag>(me.critterKind==3?1:3)?White:Danger);
-                    Box(width/2+3,624,1,18,BorderCol);
-                    string wSuffix=me.critterKind==3?(me.aiming?" · 喷子瞄准中":" · 3发喷子 R换弹"):(me.aiming?" · 瞄准中":" · 右键瞄准 R换弹");
-                    ShadowLabel(width/2+15,619,185,cname+wSuffix,13,me.aiming?Gold:White);
+                Color tint=active?White:Fog;
+                if(active){
+                    Box(x,y,204,36,Highlight);
+                    Box(x+201,y,3,36,White);
                 }
-            }else if(me.weapon==Item.Chalk){
-                RightLabel(width/2-83,607,76,me.ammo.ToString(),31,me.ammo>0?White:Danger);
-                Box(width/2+3,624,1,18,BorderCol);
-                ShadowLabel(width/2+15,619,98,"粉笔",14,White);
-            }else if(me.weapon!=Item.Empty)Center(616,me.weapon==Item.Pen?"签字笔":"课本",18,White);
+                ShadowLabel(x,y+6,49,Key(KeyCode.Alpha1+i),12,tint,true);
+                ItemIcon(x+52,y+8,item,tint);
+                ShadowLabel(x+86,y+5,82,KitName(item),active?17:15,tint);
+                RightLabel(x+164,y+5,30,KitCount(item),15,tint);
+            }
+            if(me.weapon==Item.Critter||me.weapon==Item.Chalk){
+                bool crit=me.weapon==Item.Critter;
+                float cx=width/2;
+                RightLabel(cx-130,600,76,KitCount(me.weapon),36,White);
+                if(crit)ShadowLabel(cx-48,618,46,"/ "+Runner.CritterMagCap(me.critterKind),15,Fog);
+                Box(cx+3,621,1,17,BorderCol);
+                ShadowLabel(cx+15,614,185,KitName(me.weapon)+(crit&&me.critterReload>0?"   换弹中":""),16,White);
+            }else if(me.weapon!=Item.Empty)Center(616,KitName(me.weapon),18,White);
         }
+        bool Owned(Item item)=>item==Item.Chalk?me.ammo>0:item==Item.Pen?me.pen:item==Item.Book?me.bookOwned:me.critterKind>=0;
+        string KitCount(Item item)=>item==Item.Chalk?me.ammo.ToString():item==Item.Critter?me.critterMag.ToString():"";
+        string KitName(Item item)=>item==Item.Critter?(me.critterKind>=0?Students.CritterNames[me.critterKind]:"小怪"):item==Item.Book?"课本":Gear[(int)item];
         static void ApplyCritterReloadPose(int kind,float u,bool firstPerson,Transform gunRoot,Transform bodyPivot,Transform handL,Transform handR,Renderer meshRenderer){
             bool dog=kind==2;
             float hzF=dog?.095f:.065f;

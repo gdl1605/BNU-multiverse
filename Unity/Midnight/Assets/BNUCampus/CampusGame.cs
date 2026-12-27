@@ -35,6 +35,7 @@ namespace Bnu
         bool embeddedFont;
 
         void Start(){
+            Bindings.Load();
             Application.runInBackground=true;
             serverUrl=OnlineSocket.GetDefaultServerUrl();
             font=Resources.Load<Font>("BNUFont");
@@ -127,18 +128,23 @@ namespace Bnu
             bool inShowcase=menu&&page==5;
             StudioFrame(menu&&!inShowcase);
             ShowcaseFrame(inShowcase);
+            bool editing=menu?page==4:paused&&settings&&!Match.Finished;
+            bool capturing=editing&&listening>=0;
+            if(capturing)ReadBinding();
+            if(!editing){settings=false;CancelEdit();}
             if(menu){
-                LobbyKeys();
+                if(!capturing)LobbyKeys();
                 return;
             }
-            if(Connected && Input.GetKeyDown(KeyCode.F10)){BackToMenu("已退出联机");return;}
-            if(Shareable && Input.GetKeyDown(KeyCode.F9)){CopyCurrentShareUrl();}
+            if(!capturing && Connected && Input.GetKeyDown(KeyCode.F10)){BackToMenu("已退出联机");return;}
+            if(!capturing && Shareable && Input.GetKeyDown(KeyCode.F9)){CopyCurrentShareUrl();}
             if(!Connected && Match.Finished){
                 if(Input.GetKeyDown(KeyCode.Return)){Restart();menu=true;Release();}
                 return;
             }
-            bool escPressed=Input.GetKeyDown(KeyCode.Escape);
-            if(!paused && me.Walking && !Match.Finished && Input.GetKeyDown(KeyCode.M)){
+            bool escPressed=!capturing&&Input.GetKeyDown(KeyCode.Escape);
+            if(escPressed&&settings){settings=false;escPressed=false;}
+            if(!paused && me.Walking && !Match.Finished && Bindings.Down(KeyCode.M)){
                 ToggleBigMap();
                 escPressed=false;
             }
@@ -153,7 +159,7 @@ namespace Bnu
                 escPressed=true;
             }
 #endif
-            if(escPressed||(paused&&Input.GetKeyDown(KeyCode.Return))){
+            if(escPressed||(paused&&!settings&&!capturing&&Input.GetKeyDown(KeyCode.Return))){
                 paused=!paused;
                 if(paused)Release();else Lock();
             }
@@ -172,16 +178,17 @@ namespace Bnu
                     bigMapOrtho=Mathf.Clamp(bigMapOrtho*1.25f,70f,560f);bigMapDirty=true;
                 }
             }
-            showMap=!paused&&!bigMap&&Input.GetKey(KeyCode.Tab)&&me.Walking;
+            showMap=!paused&&!bigMap&&Bindings.Held(KeyCode.Tab)&&me.Walking;
             me.input=default;
             if(me.Walking&&!paused&&!showMap&&!bigMap){
+                bool usingWheel=skillWheelOpen;
                 UpdateSkillWheel();
                 if(!skillWheelOpen){
                     me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*mouseSens,360);
                     me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*mouseSens,-84,84);
                 }
                 me.input=Command.FromKeys(me.yaw,me.pitch);
-                if(skillWheelOpen)me.input.buttons&=~(Command.Hit|Command.Throw);
+                if(usingWheel||skillWheelOpen)me.input.buttons&=~(Command.Hit|Command.Throw);
                 if(pendingWheelCast!=0){me.input.buttons|=pendingWheelCast;pendingWheelCast=0;}
                 bool sprinting=me.input.Has(Command.Run)&&!me.exhausted&&me.energy>0.01f;
                 if(me.input.x!=0||me.input.z!=0)bob+=dt*(sprinting?9:6);
@@ -292,7 +299,7 @@ namespace Bnu
                     }
                 }else if(nearest==4){
                     p.prompt=r.Admin?"教务处  /  已开通查询":"[E] 解锁全校课表";
-                    if(use){r.Admin=true;p.Tell("查询权限已开通  ·  按住 Tab 查看全校课表");}
+                    if(use){r.Admin=true;p.Tell("已解锁全校课表");}
                 }else if(nearest==5){
                     p.prompt=r.IsNight?"[E] 从东门撤离":"东门  /  21:30 开放";
                     if(use&&r.Escape())return;
@@ -309,7 +316,7 @@ namespace Bnu
                     if(r.Level[1]>0&&r.Level[3]>0){
                         if(p.bioCd>0f)p.prompt="生物实验室 · 实验冷却中 ("+Mathf.CeilToInt(p.bioCd)+"s)";
                         else{
-                            p.prompt="[E] 生物实验室 · 完成实验领取十万美金（自晕10秒）";
+                            p.prompt="[E] 实验领十万美金（眩晕 10 秒）";
                             if(use){
                                 bool full=r.Level[1]>=2&&r.Level[3]>=2;
                                 int cashGain=full?1000:500,tokGain=full?15:8;
@@ -318,7 +325,7 @@ namespace Bnu
                                 OnSkillCast(p,1);
                             }
                         }
-                    }else p.prompt="生物实验室 · 需修完【生物学】与【英语】后按 E 做实验";
+                    }else p.prompt="需修完生物学和英语";
                 }
             }
             if(p.selfStun>0f)return;
@@ -335,16 +342,16 @@ namespace Bnu
                     p.copiedSkill=-1;
                     float fDur=14f+r.Boost*6f;p.forecast=Mathf.Max(p.forecast,fDur);
                     p.Tell("言传身教·复制 夜观天象 · 已观测下波怪潮！",4f);
-                }else p.Tell("言传身教 · 目睹他人施放技能后长按 J 轮盘选【言传身教】复制一次（自己施法时附近队友亦可习得）",3.5f);
+                }else p.Tell("观看他人施法可复制一次",3.5f);
             }
             if(cmd.Has(Command.SkillAI)&&r.Level[4]>0&&p.aiCd<=0){
                 p.aiCd=2.5f;CastAiUpgrade(p,false);
             }
             if(cmd.Has(Command.SkillBio)&&r.Level[1]>0){
-                p.Tell("十万美金 · 请前往北侧【生物实验室（生地楼）】按 E 完成实验（需生物学+英语）",3.5f);
+                p.Tell("生地楼实验需生物学和英语",3.5f);
             }
             if(cmd.Has(Command.SkillEng)&&r.Level[3]>0){
-                p.Tell("最好的 Claude 使用者 · 已解锁 Claude 优惠强化与生物实验室英语资格",3.5f);
+                p.Tell("已解锁强化优惠和实验资格",3.5f);
             }
             if(cmd.Has(Command.SkillAstro)&&r.Level[5]>0){
                 p.Tell("夜观天象 · 夜间露天抬头仰望天空 3 秒即可观测下波怪潮"+(r.Level[5]>=2?"（全队共享来向与抵达时间）":"（弱化版仅本人见来向）"),3.5f);
@@ -386,7 +393,7 @@ namespace Bnu
                     float watchRange=24f+other.round.Boost*6f;
                     if(Vector3.Distance(caster.pos,other.pos)<=watchRange&&Map.Clear(caster.pos,other.pos)){
                         other.copiedSkill=courseIdx;
-                        other.Tell("言传身教 · 目睹并复制【"+Round.Skills[courseIdx]+"】，长按 J 轮盘选言传身教施放",3.5f);
+                        other.Tell("言传身教 · 已复制【"+Round.Skills[courseIdx]+"】",3.5f);
                     }
                 }
             }
@@ -425,17 +432,17 @@ namespace Bnu
         void CommitSkillWheel(int idx){
             if(idx<0||idx>=6)return;
             if(Match.Level[idx]>0)pendingWheelCast=Command.SkillFlag(idx);
-            else me.Tell("尚未学习【"+Round.Names[idx]+"】，请前往教学楼听课或图书馆自学",3f);
+            else me.Tell("未习得  "+Round.Names[idx],2f);
         }
         void UpdateSkillWheel(){
-            bool holdJ=Input.GetKey(KeyCode.J);
-            if(Input.GetKeyDown(KeyCode.J)){
+            bool wheelHeld=Bindings.Held(KeyCode.J);
+            if(Bindings.Down(KeyCode.J)){
                 skillWheelOpen=true;
                 skillWheelIdx=-1;
                 skillWheelVec=Vector2.zero;
             }
             if(!skillWheelOpen)return;
-            if(!holdJ){
+            if(!wheelHeld){
                 if(skillWheelIdx>=0)CommitSkillWheel(skillWheelIdx);
                 skillWheelOpen=false;skillWheelIdx=-1;skillWheelVec=Vector2.zero;
                 return;
@@ -464,8 +471,8 @@ namespace Bnu
                     }
                 }
             }
-            if(Input.GetMouseButtonDown(1)){skillWheelIdx=-1;skillWheelVec=Vector2.zero;}
-            if(Input.GetMouseButtonDown(0)&&skillWheelIdx>=0){
+            if(Bindings.Down(KeyCode.Mouse1)){skillWheelIdx=-1;skillWheelVec=Vector2.zero;}
+            if(Bindings.Down(KeyCode.Mouse0)&&skillWheelIdx>=0){
                 CommitSkillWheel(skillWheelIdx);
                 skillWheelOpen=false;skillWheelIdx=-1;skillWheelVec=Vector2.zero;
             }
