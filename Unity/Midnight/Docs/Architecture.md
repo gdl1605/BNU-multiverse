@@ -82,3 +82,7 @@ Campus.AddMesh 仍逐个统计桌面和 WebGL 地图源记录。life.glb 中的 
 ## 室外低雾
 
 CampusGame.Lighting 以 Match.Seconds 和夜色进度调用 Campus.SetMist，写入全局 _CampusMist。各室外着色器在原有雾之后调用 CampusMist.cginc，按视线上的世界坐标和高度近似漂移雾层，BNUSky 在地平线混合相同远雾色。无额外贴图、透明粒子、全屏绘制或逐帧网络字段。实景检查见[夜雾](Plans/Campus-mist.md)。
+
+## 启动界面
+
+加载入口由网页和 Unity 模板共用。启动和游戏核心各占一半进度，通过 BnuWeb_LoadProgress 衔接，详见[月夜加载页](Plans/Loading.md)。

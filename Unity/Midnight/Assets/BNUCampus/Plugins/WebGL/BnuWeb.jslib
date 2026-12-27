@@ -1,4 +1,10 @@
 mergeInto(LibraryManager.library, {
+  BnuWeb_LoadProgress: function(progress) {
+    if (!window.midnightBoot) return 0;
+    window.midnightBoot.campus(progress);
+    return 1;
+  },
+
   BnuWeb_AllocString: function(str) {
     var len = lengthBytesUTF8(str) + 1;
     var buf = _malloc(len);

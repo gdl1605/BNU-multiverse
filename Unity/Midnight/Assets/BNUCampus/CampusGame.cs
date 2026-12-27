@@ -53,13 +53,29 @@ namespace Bnu
                 BeginWebLoad();
             }
         }
+        // Keep one poster over the WebGL canvas until the playable core is ready.
+        bool webPoster=false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int BnuWeb_LoadProgress(float progress);
+#endif
+        void ReportLoad(float fraction){
+#if UNITY_WEBGL && !UNITY_EDITOR
+            webPoster=BnuWeb_LoadProgress(fraction)!=0;
+#endif
+        }
         void BeginWebLoad(){
             campusReady=false;campusLoading=true;campusError="";loadProgress=0;loadStatus="正在准备加载校园…";
+            ReportLoad(0);
             StartCoroutine(LoadCampusRoutine());
         }
         IEnumerator LoadCampusRoutine(){
             yield return Map.LoadWebChunks(
-                (p,msg)=>{loadProgress=p;loadStatus=msg;},
+                (p,msg)=>{
+                    loadStatus=msg;
+                    if(Mathf.FloorToInt(p*100)>Mathf.FloorToInt(loadProgress*100)&&p<1f)ReportLoad(p);
+                    loadProgress=p;
+                },
                 ()=>{
                     campusLoading=false;
                     OnCampusReady();
@@ -68,6 +84,7 @@ namespace Bnu
                     campusLoading=false;
                     campusError=err;
                     loadStatus="校园资源加载失败";
+                    ReportLoad(-1f);
                     Debug.LogError("BNU LOAD ERROR: "+err);
                 });
         }
@@ -83,6 +100,7 @@ namespace Bnu
             Restart();menu=true;Release();
             Debug.Log("BNU READY: "+Map.MeshCount+" meshes");
 #if UNITY_WEBGL && !UNITY_EDITOR
+            ReportLoad(1f);
             netTab=OnlineSocket.IsOnlineEnabled()?0:1;
 #endif
             string initialRoom=OnlineSocket.GetInitialRoomCode();

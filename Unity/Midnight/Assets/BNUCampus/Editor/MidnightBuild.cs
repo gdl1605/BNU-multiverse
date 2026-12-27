@@ -76,6 +76,10 @@ namespace Bnu
             if (File.Exists(rawCopy)) File.Delete(rawCopy);
             string rawMeta = rawCopy + ".meta";
             if (File.Exists(rawMeta)) File.Delete(rawMeta);
+            // The standalone template uses the same art as the published site.
+            foreach (var name in new[] { "Dusk.jpg", "MidnightTitle.ttf" })
+                File.Copy(Path.Combine(Application.dataPath, "BNUCampus", "Resources", name),
+                    Path.Combine(outDir, name), true);
             Debug.Log("BNU WEBGL OUTPUT READY: " + outDir);
         }
     }

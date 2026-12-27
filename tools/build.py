@@ -66,6 +66,19 @@ def stage_asset(file, assets):
     return 'assets/' + filename
 
 
+def midnight_poster(cover):
+    # Inline the Unity template's loading UI before the viewer bundle arrives.
+    assets = ROOT / 'Unity/Midnight/Assets'
+    template = (assets / 'WebGLTemplates/BNUMidnight/index.html').read_text(encoding='utf-8')
+    _, start, body = template.partition('<!-- midnight-loading:start -->')
+    poster, end, _ = body.partition('<!-- midnight-loading:end -->')
+    if not (start and end):
+        raise ValueError('Missing Midnight loading screen')
+    title = (assets / 'BNUCampus/Resources/MidnightTitle.ttf').read_bytes()
+    font = 'data:font/ttf;base64,' + b64encode(title).decode('ascii')
+    return poster.replace('Dusk.jpg', cover).replace('MidnightTitle.ttf', font)
+
+
 def write_site(scene, dist, offline, local_modules):
     entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
     scene['viewer'] = 'assets/' + entry
@@ -78,6 +91,8 @@ def write_site(scene, dist, offline, local_modules):
     scene['run'] = int(os.getenv('GITHUB_RUN_NUMBER', '0'))
     scene['attempt'] = int(os.getenv('GITHUB_RUN_ATTEMPT', '1'))
     template = (ROOT/'viewer/index.html').read_text(encoding='utf-8')
+    if 'midnight' in scene:
+        template = template.replace('<!-- MIDNIGHT_POSTER -->', midnight_poster(scene['midnight']['cover']))
     page = template.replace('__ENTRY__', scene['viewer']).replace(
         '__CSS__', (ROOT/'viewer/style.css').read_text(encoding='utf-8'))
     (dist/'index.html').write_text(page, encoding='utf-8')
@@ -91,6 +106,8 @@ def write_site(scene, dist, offline, local_modules):
         demo = {**scene, 'modules': modules, 'title': '本地建模预览', 'note': '单体与场地'}
         demo.pop('campus', None)
         data = json.dumps(demo, ensure_ascii=False).encode()
+        if 'midnight' in scene:
+            page = page.replace(midnight_poster(scene['midnight']['cover']), '')
         page = page.replace('content="scene.json"', f'content="{uri("application/json", data)}"')
         page = page.replace(scene['viewer'], uri('text/javascript', (dist/scene['viewer']).read_bytes()))
         offline.write_text(page, encoding='utf-8')
@@ -152,7 +169,9 @@ def main():
                 media.add(url)
                 staged_chunks.append({**ch, 'file': url})
             manifest['chunks'] = staged_chunks
-            scene['midnight'] = {'player': player_url, 'manifest': manifest}
+            cover = stage_asset(midnight_dir / 'Assets/BNUCampus/Resources/Dusk.jpg', assets)
+            media.add(cover)
+            scene['midnight'] = {'player': player_url, 'manifest': manifest, 'cover': cover}
         scene.update({key: scene['campus'][key] for key in ('title','note','origin')})
         views = ROOT/'campus/v2/views'
         shots = json.loads((views/'shots.json').read_bytes())

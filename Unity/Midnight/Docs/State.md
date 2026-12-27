@@ -2,10 +2,11 @@
 
 ## 当前任务
 
-v32 [白字界面与改键](Plans/White-ui.md)已完成实现和本地验证，发布状态见[在线记录](https://snapulse.cn/bnu/p/midnight/release.json)。大厅、局内菜单共享 19 项按键设置。
+v33 [月夜加载页](Plans/Loading.md)完成构建和本地复核。网页启动与 Unity 共用一条进度线，失败可重试。发布状态见[在线记录](https://snapulse.cn/bnu/p/midnight/release.json)。
 
 ## 已完成
 
+- v32 [白字界面与改键](Plans/White-ui.md)已通过 PR #329 合入 project/midnight（14f8bfe），#330 登记。已回读公网程序和 30 个分块，进入单人局复查轮盘和按键设置。
 - v31 [校内食堂商超与校界](Plans/Campus-buildings.md)已通过 PR #327 合入 project/midnight（b404d4b）。保留 30 个地图分块。
 - v30 于 2026-12-26 经 PR #325 合入 project/midnight（619e042），#326 同步版本登记（`#340.1`），完成首轮食堂节点接入。
 

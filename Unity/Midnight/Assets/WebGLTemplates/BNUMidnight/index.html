@@ -1,114 +1,134 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>午夜之前 · BNU 海淀校园</title>
+  <link rel="icon" href="data:,">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: #06101c; color: #eef5f8;
-      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
-    }
-    #stage { position: fixed; inset: 0; width: 100%; height: 100%; }
-    #unity-canvas {
-      width: 100%; height: 100%; display: block;
-      background: #06101c; outline: none;
-    }
-    #boot {
-      position: fixed; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 30% 20%, #0d2238 0%, #06101c 70%);
-      z-index: 10; transition: opacity 0.35s ease;
-    }
-    #boot.hidden { opacity: 0; pointer-events: none; }
-    .card {
-      width: min(520px, 90vw); padding: 34px 36px;
-      background: rgba(6, 16, 26, 0.94);
-      border-top: 4px solid #61fad1;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
-    }
-    .tag { font-size: 13px; letter-spacing: 0.25em; color: #61fad1; margin-bottom: 12px; }
-    h1 { font-size: 36px; font-weight: 600; margin-bottom: 10px; }
-    .sub { font-size: 15px; color: #ffd063; margin-bottom: 22px; line-height: 1.5; }
-    .bar-bg { width: 100%; height: 10px; background: #1d3545; overflow: hidden; margin-bottom: 12px; }
-    .bar-fill { width: 0%; height: 100%; background: #61fad1; transition: width 0.12s linear; }
-    .meta { display: flex; justify-content: space-between; font-size: 13px; color: #9eb7c4; }
-    .room-pill {
-      margin-top: 16px; padding: 10px 14px;
-      background: rgba(97, 250, 209, 0.1); border-left: 3px solid #61fad1;
-      font-size: 14px; color: #61fad1; display: none;
-    }
-    .err { margin-top: 16px; color: #ff694a; font-size: 14px; display: none; white-space: pre-wrap; }
+    html,body,#unity-canvas{display:block;width:100%;height:100%;margin:0;overflow:hidden;background:#081226;outline:none}
   </style>
-<script src="midnight-peer.js"></script>
 </head>
 <body>
-  <div id="stage">
-    <canvas id="unity-canvas" tabindex="0"></canvas>
-  </div>
-  <div id="boot">
-    <div class="card">
-      <div class="tag">BNU / 海淀校园</div>
-      <h1>午夜之前</h1>
-      <div class="sub">浏览器即点即玩 · 21:30 后从东门撤离</div>
-      <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
-      <div class="meta">
-        <span id="status">正在加载引擎模块…</span>
-        <span id="pct">0%</span>
+  <canvas id="unity-canvas" tabindex="0" aria-label="午夜之前"></canvas>
+<!-- midnight-loading:start -->
+<style>
+  @font-face{font-family:MidnightBrush;src:url("MidnightTitle.ttf") format("truetype");font-display:swap}
+  #mn-boot{position:fixed;inset:0;z-index:120;color:white;font:500 clamp(13px,1.1vw,18px)/1.5 "Microsoft YaHei","PingFang SC",sans-serif;
+    background:linear-gradient(0deg,#030916eb,transparent 30%),linear-gradient(90deg,transparent 34%,#050c1b1a 50%,#040b1c96 95%),url("Dusk.jpg") center/cover no-repeat,#081226;
+    transition:opacity .38s;user-select:none}
+  #mn-boot[hidden]{display:none}
+  #mn-boot.mn-leave{opacity:0;pointer-events:none}
+  #mn-heading{position:absolute;left:75%;top:34%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;text-shadow:0 3px 20px #03081799}
+  #mn-heading span{font-size:.92em;letter-spacing:.28em;opacity:.82}
+  #mn-heading h1{font:normal min(8.1vw,15vh)/1.3 MidnightBrush,"KaiTi",serif;letter-spacing:.06em;margin:.2em 0 0;padding-left:.06em;color:white}
+  #mn-loading{position:absolute;left:7.8%;right:7.8%;bottom:max(7.4%,env(safe-area-inset-bottom));text-shadow:0 1px 5px #020617}
+  #mn-track{height:2px;background:#ffffff40}
+  #mn-fill{height:100%;width:0;position:relative;background:white;transition:width .28s ease-out}
+  #mn-runner{position:absolute;width:33px;height:39px;right:-16px;bottom:3px;overflow:visible;filter:drop-shadow(0 2px 2px #0007);animation:mn-bob .34s ease-in-out infinite alternate}
+  #mn-runner .stride{transform-origin:15px 24px;animation:mn-run .68s ease-in-out infinite alternate}
+  #mn-runner .swing{transform-origin:17px 13px;animation:mn-run .68s ease-in-out infinite alternate-reverse}
+  #mn-runner .far{animation-delay:-.68s;opacity:.73}
+  @keyframes mn-bob{to{transform:translateY(-2px)}}
+  @keyframes mn-run{from{transform:rotate(-42deg)}to{transform:rotate(48deg)}}
+  #mn-info{display:flex;align-items:baseline;justify-content:space-between;gap:1em;padding-top:12px;letter-spacing:.1em}
+  #mn-percent{font:600 1.2em/1.2 Arial,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  #mn-retry{color:white;border:1px solid #ffffff80;background:#09101eaa;padding:.4em 1.4em;cursor:pointer;font:inherit}
+  #mn-retry:hover,#mn-retry:focus-visible{background:#344052}
+  #mn-boot.mn-failed #mn-track,#mn-boot.mn-failed #mn-percent{display:none}
+  @media(max-aspect-ratio:6/5){
+    #mn-boot{background-position:26% center}
+    #mn-heading{left:50%;top:18%}
+    #mn-heading h1{font-size:12vw}
+  }
+  @media(max-aspect-ratio:3/4){
+    #mn-boot{background-position:16% center}
+    #mn-heading{top:19%}
+    #mn-heading h1{font-size:16vw}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #mn-runner,#mn-runner *{animation:none!important}
+    #mn-runner .far{transform:rotate(38deg)}
+    #mn-fill,#mn-boot{transition:none}
+  }
+</style>
+<div id="mn-boot" hidden>
+  <div id="mn-heading"><span>北京师范大学　/　海淀校园</span><h1>午夜之前</h1></div>
+  <div id="mn-loading">
+    <div id="mn-track" role="progressbar" aria-label="进入校园" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="mn-fill">
+        <svg id="mn-runner" viewBox="0 0 32 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path class="stride far" d="M15 24l4 7-5 7"/><path class="swing far" d="M17 13l-3 6 6 3"/>
+          <circle cx="20" cy="7" r="5.3"/><path d="M18 12l-3 12"/>
+          <path class="stride" d="M15 24l4 7-5 7"/><path class="swing" d="M17 13l-3 6 6 3"/>
+        </svg>
       </div>
-      <div class="room-pill" id="room-pill"></div>
-      <div class="err" id="err"></div>
     </div>
+    <div id="mn-info"><span id="mn-status" role="status">连接校园</span><span id="mn-percent">0%</span><button id="mn-retry" hidden>重新加载</button></div>
   </div>
+</div>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (document.querySelector('meta[name="campus"]') &&
+      (params.has('shot') || params.has('region') || ['campus','places'].includes(params.get('mode')))) return;
+  const el = id => document.getElementById('mn-' + id);
+  const screen = el('boot');
+  screen.hidden = false;
+  let current = 0, done = false;
+  function update(value, label) {
+    if (done) return;
+    const next = Math.max(current, Math.min(99, Math.floor(value * 100)));
+    if (label !== el('status').textContent) el('status').textContent = label;
+    if (current === next) return;
+    current = next;
+    el('track').setAttribute('aria-valuenow', next);
+    el('fill').style.width = el('percent').textContent = next + '%';
+  }
+  function failed(error) {
+    if (done) return;
+    done = true;
+    console.error('Midnight load failed', error);
+    screen.classList.add('mn-failed');
+    el('status').textContent = '加载失败，请检查网络';
+    el('retry').hidden = false;
+    el('retry').onclick = () => location.reload();
+  }
+  function campus(fraction) {
+    if (done) return;
+    if (fraction < 0) return failed('Campus data unavailable');
+    if (fraction < 1) return update(.5 + .5 * fraction, '加载校园');
+    done = true;
+    el('status').textContent = '进入校园';
+    el('track').setAttribute('aria-valuenow', 100);
+    el('fill').style.width = el('percent').textContent = '100%';
+    setTimeout(() => {
+      screen.classList.add('mn-leave');
+      setTimeout(() => screen.remove(), 400);
+    }, 300);
+  }
+  window.midnightBoot = {update, failed, campus};
+})();
+</script>
+<!-- midnight-loading:end -->
+  <script src="midnight-peer.js"></script>
   <script src="Build/{{{ LOADER_FILENAME }}}"></script>
   <script>
-    (function () {
-      var canvas = document.getElementById("unity-canvas");
-      var boot = document.getElementById("boot");
-      var bar = document.getElementById("bar");
-      var pct = document.getElementById("pct");
-      var status = document.getElementById("status");
-      var errEl = document.getElementById("err");
-      var roomPill = document.getElementById("room-pill");
-
-      try {
-        var params = new URLSearchParams(window.location.search || "");
-        var room = (params.get("room") || "").trim().toUpperCase();
-        if (room) {
-          roomPill.style.display = "block";
-          roomPill.textContent = "检测到邀请房间号：" + room + "，加载完成后将自动加入";
-        }
-      } catch (e) {}
-
-      var buildUrl = "Build";
-      var config = {
-        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
-        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
-        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+    const canvas = document.getElementById("unity-canvas");
+    const boot = window.midnightBoot;
+    try {
+      createUnityInstance(canvas, {
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "{{{ COMPANY_NAME }}}",
         productName: "{{{ PRODUCT_NAME }}}",
         productVersion: "{{{ PRODUCT_VERSION }}}",
         matchWebGLToCanvasSize: true
-      };
-
-      createUnityInstance(canvas, config, function (progress) {
-        var p = Math.round(progress * 100);
-        bar.style.width = p + "%";
-        pct.textContent = p + "%";
-        status.textContent = p < 90 ? "正在加载游戏程序…" : "正在初始化 WebGL 渲染环境…";
-      }).then(function () {
-        boot.classList.add("hidden");
-        setTimeout(function () { boot.style.display = "none"; }, 400);
-        canvas.focus();
-      }).catch(function (message) {
-        status.textContent = "启动失败";
-        errEl.style.display = "block";
-        errEl.textContent = String(message || "未知错误");
-      });
-    })();
+      }, p => boot.update(.5 * p, p < .9 ? "加载游戏" : "启动游戏"))
+        .then(() => canvas.focus()).catch(boot.failed);
+    } catch (e) { boot.failed(e); }
   </script>
 </body>
 </html>

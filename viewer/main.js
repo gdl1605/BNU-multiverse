@@ -35,6 +35,7 @@ async function show() {
       document.body.classList.add('in-game');
       return midnightPlayer(data.midnight);
     }
+    document.getElementById('mn-boot')?.remove();
     if (!params.has('shot') && !params.has('mode') && !params.has('region')) return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);
@@ -375,5 +376,6 @@ function start(data,campus) {
 }
 show().catch(e => {
   console.error(e);
+  window.midnightBoot?.failed(e);
   $('notice').textContent = '场景加载失败 · '+e.message;
 });
