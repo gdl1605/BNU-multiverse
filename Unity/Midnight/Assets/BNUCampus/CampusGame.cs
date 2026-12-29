@@ -21,7 +21,7 @@ namespace Bnu
         Runner me;
         public Round Match=>me?.round;
         public Vector3 Position=>me.pos;
-        float time,bob,lockedAt,mouseSens=1.075f;
+        float time,lockedAt,mouseSens=1.075f;
         bool menu=true,paused,showMap,bigMap;
         bool campusReady,campusLoading;
         float loadProgress;
@@ -128,7 +128,7 @@ namespace Bnu
             crowd.Clear();while(loot.Count>0)RemoveLoot(0);while(birds.Count>0)RemoveBird(0);
             ClearAvatars();ClearChalks();players.Clear();Map.bikes=Bike.Park();birdWait=0;
             me=new Runner(0,Guid.NewGuid().GetHashCode(),teamCount);players.Add(me);
-            time=bob=0;Wave=Departed=pendingBeasts=0;nextWave=Dusk;
+            time=0;Wave=Departed=pendingBeasts=0;nextWave=Dusk;
             NightStarted=paused=showMap=bigMap=menu=false;previousSlot=-2;
             Drop(P(-9,20),Item.Paper,0);
 
@@ -208,8 +208,6 @@ namespace Bnu
                 me.input=Command.FromKeys(me.yaw,me.pitch);
                 if(usingWheel||skillWheelOpen)me.input.buttons&=~(Command.Hit|Command.Throw);
                 if(pendingWheelCast!=0){me.input.buttons|=pendingWheelCast;pendingWheelCast=0;}
-                bool sprinting=me.input.Has(Command.Run)&&!me.exhausted&&me.energy>0.01f;
-                if(me.input.x!=0||me.input.z!=0)bob+=dt*(sprinting?9:6);
 #if UNITY_EDITOR
                 if(!Connected){
                     if(Input.GetKeyDown(KeyCode.F6))foreach(var m in Round.Starts)if(m>Match.Minute){SkipTo(m);break;}
@@ -237,7 +235,7 @@ namespace Bnu
                     if(Mathf.Abs(dy)>0.001f)me.yaw=Mathf.Repeat(me.yaw+dy,360f);
                 }
             }
-            ShowBikes(dt);ShowPlayers(dt);UpdateChalkArc();UpdateMinimapCam();
+            ShowBikes(dt);ShowPlayers(dt);StrideFrame(dt);UpdateChalkArc();UpdateMinimapCam();
             foreach(var l in loot)if((l.pos-Position).sqrMagnitude<625){
                 l.view.transform.position=l.pos+Vector3.up*(.65f+.035f*Mathf.Sin(time*2+l.id));
                 l.view.transform.rotation=Quaternion.Euler(-7,me.yaw+12*Mathf.Sin(time),9);
@@ -260,7 +258,7 @@ namespace Bnu
                     if(p.Walking&&p.ride<0)EquipAndAttack(p);
                 }
                 p.input.ClearEdges();
-                Mode before=r.State;r.Tick(dt);
+                Mode before=r.State;r.Tick(dt);if(!p.Walking)p.Stand();
                 if(before!=Mode.Walk && p.Walking){
                     p.pos=Doors[r.Room<0?4:r.Room]+Vector3.back*2;p.grace=6;
                     if(before==Mode.Lesson)p.Award();
@@ -279,7 +277,7 @@ namespace Bnu
             float pitch=me.pitch,yaw=me.yaw;
             var tr=Map.View.transform;
             if(Match.State==Mode.Walk || Match.Finished){
-                tr.SetPositionAndRotation(Position+Vector3.up*(me.ride>=0?1.52f:1.68f+me.jumpY+.024f*Mathf.Sin(bob)),Quaternion.Euler(pitch,yaw,0));
+                tr.SetPositionAndRotation(Position+Vector3.up*(me.ride>=0?1.52f:1.68f+me.EyeOffset),Quaternion.Euler(pitch,yaw,0));
             }else {
                 float t=1-Match.Remaining/Match.Length;
                 tr.SetPositionAndRotation(Studio+new Vector3(.3f*Mathf.Sin(4*t),1.37f,-3.5f+t*.55f),Quaternion.Euler(-6+1.6f*Mathf.Sin(5*t),0,0));

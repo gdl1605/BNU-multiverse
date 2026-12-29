@@ -11,7 +11,7 @@ namespace Bnu
         public int buttons;
         public const int Run=1, Study=2, Use=4, Next=8, Cast=16, Hit=32, Throw=64,
             One=128, Two=256, Three=512, Drink=1024, Look=2048, Ride=4096, Jump=8192,
-            Four=16384, SkillBio=32768, SkillEdu=65536, SkillEng=131072, SkillAI=262144, SkillAstro=524288;
+            Four=16384, SkillBio=32768, SkillEdu=65536, SkillEng=131072, SkillAI=262144, SkillAstro=524288, Crouch=1048576;
         public bool Has(int flag)=>(buttons&flag)!=0;
         public static int SkillFlag(int idx){
             switch(idx){
@@ -40,7 +40,8 @@ namespace Bnu
             if(Bindings.Down(KeyCode.Alpha2))b|=Two;
             if(Bindings.Down(KeyCode.Alpha3))b|=Three;
             if(Bindings.Down(KeyCode.Alpha4))b|=Four;
-            if(Bindings.Down(KeyCode.C))b|=Drink;
+            if(Bindings.Down(KeyCode.V))b|=Drink;
+            if(Bindings.Down(KeyCode.C))b|=Crouch;
             return new Command{x=Bindings.Axis(KeyCode.D,KeyCode.A),z=Bindings.Axis(KeyCode.W,KeyCode.S),
                 yaw=yaw,pitch=pitch,buttons=b|Look};
         }
@@ -104,6 +105,12 @@ namespace Bnu
         }
         public int ride=-1;
         public float velocity,jumpY,jumpVy;
+        public bool crouching;
+        public float duck;
+        public float Duck=>duck*duck*(3f-2f*duck);
+        public float EyeOffset=>jumpY-.54f*Duck;
+        public float HitCentre=>.98f-.30f*Duck;
+        public void Stand(){crouching=false;duck=0;}
         public void Park(Campus map){
             if(ride<0)return;
             var cycle=map.bikes[ride];
@@ -144,10 +151,12 @@ namespace Bnu
         }
         public void Move(float dt,Campus world){
             if(selfStun>0f){velocity=0;return;}
-            if(Cycle(world,dt)){jumpY=0;jumpVy=0;return;}
+            if(Cycle(world,dt)){jumpY=0;jumpVy=0;Stand();return;}
             float step=Mathf.Min(.15f,dt);
+            if(input.Has(Command.Crouch)&&jumpY<=0)crouching=!crouching;
+            duck=Mathf.Clamp01(duck+(crouching?step/.29f:-step/.34f));
             // Space jump: exact 30 cm apex (v0^2 / (2*g) = 2.6833^2 / 24 = 0.30m)
-            if(input.Has(Command.Jump)&&jumpY<=0.001f){jumpVy=2.6833f;}
+            if(duck==0&&input.Has(Command.Jump)&&jumpY<=0.001f){jumpVy=2.6833f;}
             if(jumpY>0f||jumpVy>0f){
                 jumpY+=jumpVy*step;
                 jumpVy-=12f*step;
@@ -155,7 +164,7 @@ namespace Bnu
             }
             var v=Vector3.ClampMagnitude(P(input.x,input.z),1);
             bool moving=v.sqrMagnitude>.04f;
-            bool wantsRun=moving&&input.Has(Command.Run);
+            bool wantsRun=duck==0&&moving&&input.Has(Command.Run);
             if(energy<=0.01f){energy=0;exhausted=true;}
             bool run=wantsRun&&!exhausted&&energy>0.01f;
             if(run){
@@ -165,7 +174,7 @@ namespace Bnu
                 energy=Mathf.Min(100,energy+5*dt);
                 if(exhausted&&energy>=20f)exhausted=false;
             }
-            float aimSlow=aiming?0.72f:1f;
+            float aimSlow=(aiming?0.72f:1f)*(1f-.48f*Duck);
             pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?5.6f:3.2f)*aimSlow));
         }
         public void StepTimers(float dt){

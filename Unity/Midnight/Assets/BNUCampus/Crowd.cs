@@ -94,7 +94,7 @@ namespace Bnu
                 foreach(var p in players){
                     if(p.round.Finished)continue;
                     p.Park(Map);
-                    p.study=0;p.jumpY=0;p.jumpVy=0;
+                    p.Stand();p.study=0;p.jumpY=0;p.jumpVy=0;
                     if(p.round.State==Mode.Lesson||p.round.State==Mode.Forced||p.round.State==Mode.Lecture)
                         p.round.Restore(p.round.Seconds,Mode.Walk,0,0,0,0);
                     p.pos=Campus.Starts[p.team]+P((p.id/teamCount)*1.65f,0);

@@ -141,6 +141,17 @@ namespace MidnightServer
             Ensure(sim.Map.Free(Campus.Doors[7]) && sim.Map.Free(Campus.Doors[8]), "doors free");
             Ensure(sim.Map.Route(Campus.Spawn, Campus.Doors[0]).Count > 0, "route");
             var campus=sim.Map;
+            var crouchTest=new Runner(0,18,4){pos=Campus.P(0,41),yaw=0};
+            crouchTest.input=new Command{buttons=Command.Crouch|Command.Run|Command.Jump};
+            for(int i=0;i<4;i++){crouchTest.Move(.1f,campus);crouchTest.input.ClearEdges();}
+            Ensure(crouchTest.Duck==1 && crouchTest.jumpY==0 && crouchTest.HitCentre<.7f,"duck height");
+            var lowStart=crouchTest.pos;
+            crouchTest.input.z=1;
+            crouchTest.Move(.1f,campus);
+            Ensure(Math.Abs((crouchTest.pos-lowStart).magnitude-.1664f)<.01f,"duck movement");
+            crouchTest.input=new Command{buttons=Command.Crouch};
+            for(int i=0;i<4;i++){crouchTest.Move(.1f,campus);crouchTest.input.ClearEdges();}
+            Ensure(crouchTest.Duck==0 && !crouchTest.crouching,"stood up");
             foreach(var door in Campus.Doors) Ensure(campus.Free(door),"blocked landmark "+door);
             foreach(var bike in campus.bikes)Ensure(campus.Free(bike.pos),"blocked cycle "+bike.pos);
             foreach(int count in new[]{3,4})for(int id=0;id<(count==3?18:12);id++){
@@ -294,7 +305,7 @@ namespace MidnightServer
                     Ensure(br.ReadByte() == 3, "teamCount 3");
                 }
 
-                // Read initial snapshot for c1 and verify Version 2178 binary format
+                // Read initial snapshot for c1 and verify Version 2179 binary format
                 var snap1 = await RecvAsync(c1);
                 using (var br = new BinaryReader(new MemoryStream(snap1)))
                 {

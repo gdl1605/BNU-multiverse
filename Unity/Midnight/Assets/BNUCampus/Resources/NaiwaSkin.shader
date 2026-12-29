@@ -220,7 +220,7 @@ Shader "Campus/NaiwaSkin" {
      }
     }
     // Mode 5: 奶狗换弹挤压后回过头来叫两声 — 颈部自然回望 (_Atk.y 弧度) + 张下颌仰头抖耳叫两声 (_Atk.z)
-    else if (mode > 4.5) {
+    else if (mode > 4.5 && mode < 5.5) {
      float lookAng = _Atk.y;
      float bark = saturate(_Atk.z);
      float nw = smoothstep(0.02, 0.18, p.z) * smoothstep(0.68, 0.90, p.y);
@@ -243,7 +243,20 @@ Shader "Campus/NaiwaSkin" {
      }
     }
 
-    float4 w = mul(unity_ObjectToWorld, float4(p, 1.0));
+        // Grip compression is local to the held instance. Limit deformation at the eyes and paws.
+    if (mode > 5.5 && mode < 6.5) {
+      float dogGrip = 1.0 - step(.45,abs(_Kind-2.0));
+      float waist = lerp(.67,.75,dogGrip);
+      float relY = p.y-waist;
+      float press = exp(-relY*relY*3.9)*lerp(1.0,1.0-smoothstep(.22,.67,abs(p.z)),dogGrip);
+      float compression = str*press;
+      p.x *= 1.0-.29*compression+.042*ph*press;
+      p.z *= 1.0+.102*compression;
+      p.y -= relY*(.115*str-.035*ph);
+      p.z += smoothstep(.73,1.49,p.y)*(.063*str-.025*ph);
+      nrm=normalize(nrm*float3(1.0+.35*compression,1.0+.11*str,1.0-.09*compression));
+    }
+float4 w = mul(unity_ObjectToWorld, float4(p, 1.0));
     o.pos = UnityObjectToClipPos(float4(p, 1.0));
     o.n = UnityObjectToWorldNormal(nrm);
     o.world = w.xyz;

@@ -56,15 +56,15 @@ namespace Bnu
             Students.SetNaiwaPose(skin,-1,Mathf.Sin(phase),amplitude,Mathf.Cos(phase));
         }
         // The game, replicas, showcase and editor all sample this same stride.
-        public static void Stride(RigJoints rig,float phase,float speed)
+        public static void Stride(RigJoints rig,float phase,float speed,float duck=0)
         {
             float swing=Mathf.Sin(phase)*speed;
             float lift=Mathf.Cos(phase)*speed;
             for(int side=-1;side<=1;side+=2){
                 float reach=swing*side;
                 float recovery=Mathf.Max(0,lift*side);
-                float thigh=-34*reach-15*recovery;
-                float knee=4+Mathf.Max(0,-reach)*24+recovery*54;
+                float thigh=Mathf.Lerp(-34*reach-15*recovery,-63-22*reach,duck);
+                float knee=Mathf.Lerp(4+Mathf.Max(0,-reach)*24+recovery*54,136+12*recovery,duck);
                 float foot=32*Mathf.Max(0,-reach)+22*recovery-9*Mathf.Max(0,reach);
                 (side<0?rig.leftLeg:rig.rightLeg).localRotation=Quaternion.Euler(thigh,0,side*(rig.ink?16-10*speed:2));
                 (side<0?rig.kneeL:rig.kneeR).localRotation=Quaternion.Euler(knee,0,0);
@@ -72,13 +72,13 @@ namespace Bnu
                 (side<0?rig.leftArm:rig.rightArm).localRotation=Quaternion.Euler(31*reach,0,side*(rig.ink?18-9*speed:6+3*speed));
                 (side<0?rig.elbowL:rig.elbowR).localRotation=Quaternion.Euler(-12-35*speed+9*reach,0,0);
             }
-            rig.torso.localPosition=Vector3.up*(.89f+.012f*Mathf.Abs(swing));
-            rig.torso.localRotation=Quaternion.Euler(7*speed,6*swing,0);
-            rig.head.localRotation=Quaternion.Euler(-5*speed,-4*swing,0);
+            rig.torso.localPosition=Vector3.up*(.89f+.012f*Mathf.Abs(swing)-.46f*duck);
+            rig.torso.localRotation=Quaternion.Euler(7*speed+19*duck,6*swing,0);
+            rig.head.localRotation=Quaternion.Euler(-5*speed-16*duck,-4*swing,0);
         }
 
         // A rounded pen stroke terminates at the existing grip pivot.
-        static void PenArm(Campus map, Transform grip, float length) {
+        internal static void PenArm(Campus map, Transform grip, float length) {
             const float width=.041f;
             Cyl(map,grip,0,-length*.5f,0,width,length*.5f,width,PenColour);
             Sph(map,grip,0,0,0,width,width,width,PenColour);
