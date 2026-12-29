@@ -84,7 +84,7 @@ namespace Bnu
             Sph(map,grip,0,0,0,width,width,width,PenColour);
         }
 
-        public static GameObject BuildHeldWeapon(Campus map, Item weapon, Transform camParent)
+        public static GameObject BuildHeldWeapon(Campus map, Item weapon, Transform camParent, bool drawHand=true)
         {
 
             var held = new GameObject(CampusGame.Gear[(int)weapon]);
@@ -98,7 +98,7 @@ namespace Bnu
                               :weapon==Item.Pen ? new Vector3(.012f,-.068f,-.012f)
                               :new Vector3(.012f,-.03f,-.012f);
             hand.localRotation=Quaternion.Euler(43,-8,15);
-            PenArm(map,hand,.28f);
+            if(drawHand)PenArm(map,hand,.28f);
             if (weapon == Item.Book)
             {
                 // Textbook
@@ -126,7 +126,7 @@ namespace Bnu
         }
 
         // First-person held miniature critter (奶蛙/奶狗/奶鼠): left hand holds front legs, right hand holds hind legs.
-        public static GameObject BuildHeldCritter(Campus map, int kind, Transform camParent, out Transform bodyPivot, out Transform handL, out Transform handR, out Renderer meshRenderer)
+        public static GameObject BuildHeldCritter(Campus map, int kind, Transform camParent, out Transform bodyPivot, out Transform handL, out Transform handR, out Renderer meshRenderer, bool drawHands=true)
         {
             var root = new GameObject("HeldCritter_" + kind);
             root.transform.SetParent(camParent, false);
@@ -156,12 +156,12 @@ namespace Bnu
             float hzB = dog ? -.095f : -.065f;
             handL = Pivot("LeftHand", root.transform, -.085f, .02f, hzF);
             handL.localRotation = Quaternion.Euler(28f, 34f, -38f);
-            PenArm(map,handL,.27f);
+            if(drawHands)PenArm(map,handL,.27f);
 
             // Right hand gripping the hind two legs (-Z rear side)
             handR = Pivot("RightHand", root.transform, .085f, .02f, hzB);
             handR.localRotation = Quaternion.Euler(26f, -32f, 36f);
-            PenArm(map,handR,.27f);
+            if(drawHands)PenArm(map,handR,.27f);
 
             return root;
         }

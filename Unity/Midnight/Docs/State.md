@@ -2,14 +2,15 @@
 
 ## 当前任务
 
-v34 [自然步态与蹲姿](Plans/Natural-stride.md)已接入正式工程，本地回归和浏览器验证通过。C 切换蹲姿，V 喝咖啡。协议 2179 需要使用同版客户端，未部署独立房间服务。
+v35 [第三人称联机动作](Plans/Third-person.md)已接入正式工程。远端可见行走、冲刺、持物、攻击、换弹与蹲姿。协议 2180，需同版联机。已通过本机双端与浏览器房间验证，独立房间服务未部署。当前公网版本见[在线记录](https://snapulse.cn/bnu/p/midnight/release.json)。
 
 ## 上一版本
 
-v33 [月夜加载页](Plans/Loading.md)完成构建和本地复核。网页启动与 Unity 共用一条进度线，失败可重试。发布状态见[在线记录](https://snapulse.cn/bnu/p/midnight/release.json)。
+v34 [自然步态与蹲姿](Plans/Natural-stride.md)已通过 PR #333 合入 project/midnight（1dd1fc5），#334 登记。C 切换蹲姿，V 喝咖啡。
 
 ## 已完成
 
+- v33 [月夜加载页](Plans/Loading.md)完成构建和本地复核。网页启动与 Unity 共用一条进度线，失败可重试。发布状态见[在线记录](https://snapulse.cn/bnu/p/midnight/release.json)。
 - v32 [白字界面与改键](Plans/White-ui.md)已通过 PR #329 合入 project/midnight（14f8bfe），#330 登记。已回读公网程序和 30 个分块，进入单人局复查轮盘和按键设置。
 - v31 [校内食堂商超与校界](Plans/Campus-buildings.md)已通过 PR #327 合入 project/midnight（b404d4b）。保留 30 个地图分块。
 - v30 于 2026-12-26 经 PR #325 合入 project/midnight（619e042），#326 同步版本登记（`#340.1`），完成首轮食堂节点接入。

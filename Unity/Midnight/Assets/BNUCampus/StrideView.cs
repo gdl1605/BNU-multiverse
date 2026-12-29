@@ -118,16 +118,20 @@ namespace Bnu {
     // Solve in torso space. Camera pitch changes what is visible, not the gait.
     Quaternion torsoToView;
     Vector3 shoulderR;
-    void Relaxed(Transform arm,int side,float stride,int load){
+    static void SwingAngles(int side,float stride,int load,float phase,float run,
+                            out float upper,out float fore,out float inward){
         float lead=side*Mathf.Sin(phase-.08f);
         float followHand=side*Mathf.Sin(phase-.37f);
         float fast=run*stride;
         float arc=load==7?39f:load==4?36f:load==2||load==5?25f:29f;
         float flex=load==7?41f:load==4?30f:25f;
         float crest=fast*Mathf.Max(0,followHand);
-        float upper=(4f-10f*fast+lead*stride*Mathf.Lerp(19,arc,run))*Mathf.Deg2Rad;
-        float fore=(-57f+crest*(load==7?8f:6f)+15f*stride+30f*fast+followHand*stride*Mathf.Lerp(16,flex,run))*Mathf.Deg2Rad;
-        float inward=.065f+fast*(.05f+.109f*followHand);
+        upper=(4f-10f*fast+lead*stride*Mathf.Lerp(19,arc,run))*Mathf.Deg2Rad;
+        fore=(-57f+crest*(load==7?8f:6f)+15f*stride+30f*fast+followHand*stride*Mathf.Lerp(16,flex,run))*Mathf.Deg2Rad;
+        inward=.065f+fast*(.05f+.109f*followHand);
+    }
+    void Relaxed(Transform arm,int side,float stride,int load){
+        SwingAngles(side,stride,load,phase,run,out float upper,out float fore,out float inward);
         Vector3 shoulder=new Vector3(.207f*side,-.20f,-.07f);
         Vector3 elbow=shoulder+new Vector3(.044f*side,-.319f*Mathf.Cos(upper),.319f*Mathf.Sin(upper));
         Vector3 forearm=new Vector3(-side*inward,Mathf.Sin(fore),Mathf.Cos(fore)).normalized;

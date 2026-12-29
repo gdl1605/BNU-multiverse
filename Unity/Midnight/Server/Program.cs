@@ -305,7 +305,7 @@ namespace MidnightServer
                     Ensure(br.ReadByte() == 3, "teamCount 3");
                 }
 
-                // Read initial snapshot for c1 and verify Version 2179 binary format
+                // Read initial snapshot for c1 and verify Version 2180 binary format
                 var snap1 = await RecvAsync(c1);
                 using (var br = new BinaryReader(new MemoryStream(snap1)))
                 {

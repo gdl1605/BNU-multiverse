@@ -38,10 +38,11 @@ Network.RenderReplica 和 Crowd 使用与其他玩家同一套人形走跑动作
 
 ### 快照兼容性
 
-Unity 房主和 RoomSim 共用协议 2179。客户端按 Network.ReadSnapshot 的顺序读取。旧版独立工程也曾使用 2178，单看版本号不能判断兼容性。排查时应对照实际运行的服务端构建和客户端源码。
+Unity 房主和 RoomSim 共用协议 2180。客户端按 Network.ReadSnapshot 的顺序读取。旧版独立工程也曾使用 2178，单看版本号不能判断兼容性。排查时应对照实际运行的服务端构建和客户端源码。
 
 - 输入在版本号后依次写入按钮位图、x、z、yaw、pitch。Unity 的 ReceiveKeys 和独立服 ApplyControls 都合并尚未消费的单次按键，包括六门技能和 Crouch（1048576，按下沿切换）。
-- 两处 WriteSnapshot 都在每位玩家的平面坐标与朝向之间写入浮点跳跃高度 jumpY。每位玩家的 serial 后新增 Single 类型 duck 和 Boolean 类型 crouching，前者表示姿态过渡进度，后者表示目标姿态。客户端和服务端须配套更新，2178 不能加入新版。
+- 两处 WriteSnapshot 都在每位玩家的平面坐标与朝向之间写入浮点跳跃高度 jumpY。每位玩家的 serial 后新增 Single 类型 duck 和 Boolean 类型 crouching，前者表示姿态过渡进度，后者表示目标姿态。客户端和服务端须配套更新，旧版不能加入新版。
+- crouching 后由 Runner.WritePose 和 ReadPose 处理四字节姿态。首字节低三位依次对应四种奶娃、粉笔、笔、书和空手，位 3 至 5 表示瞄准、投书和冲刺。其余三字节为有符号俯仰角、攻击剩余时间与换弹剩余时间的量化值。接收本人数据时只消费这四字节，保留本地视角和个人物品栏。
 - 本人卡片数量后依次写入三个 Single（bioCd、aiCd、selfStun）、四个 Int32（copiedSkill、Boost、critterKind、critterMag）、一个 Single（critterReload）和一个 Boolean（aiming），再写人群数量。其他玩家的个人字段不下发给本人。
 - 粉笔由各自模拟端的 LaunchChalk 和 StepChalks 推进。快照不包含在途粉笔列表。独立服仍单独实现战斗与巡逻，后续改动应继续核对两端。
 

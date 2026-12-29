@@ -182,6 +182,43 @@ namespace Bnu {
    Debug.Log("BNU GAMEPLAY PASS");
    Restart();
   }
+  void VerifySpectator(CampusGame guest){
+   var other=guest.players.First(q=>q.id==me.id);
+   var oldWeapon=me.weapon;int oldAmmo=me.ammo;
+   void Observe(int expected){
+    Broadcast(.10f);System.Threading.Thread.Sleep(12);guest.Pump();
+    guest.ShowPlayers(.05f);
+    var model=guest.models[me.id];
+    Ensure(other.ReplicaSlot==expected&&model.slot==expected,"gear on guest "+expected);
+    Ensure((model.prop!=null)==(expected!=7),"visible prop "+expected);
+    if(expected<4)Ensure(model.skin&&model.left.childCount==0&&model.right.childCount==0,"no extra arms");
+   }
+   me.weapon=Item.Critter;
+   for(int kind=0;kind<4;kind++){
+    me.critterKind=kind;me.pitch=-24;me.aiming=true;
+    Observe(kind);
+    Ensure(other.aiming&&other.pitch==-24&&guest.me.pitch==0,"aim direction and local view");
+    me.serial++;me.attackAnim=.09f;
+    Observe(kind);
+    Ensure(guest.models[me.id].age<.1f,"shot sequence");
+    me.attackAnim=0;me.aiming=false;me.critterReload=.95f;
+    Observe(kind);
+    Ensure(Mathf.Abs(other.critterReload-.95f)<.01f,"reload progress");
+    me.critterReload=0;
+   }
+   me.weapon=Item.Chalk;me.ammo=1;Observe(4);
+   me.ammo=0;Observe(7);
+   me.weapon=Item.Pen;Observe(5);
+   me.weapon=Item.Book;me.sprinting=true;Observe(6);
+   Ensure(other.sprinting,"book tucked");
+   me.sprinting=false;me.ranged=true;me.attackAnim=.21f;me.serial++;Observe(6);
+   Ensure(!other.sprinting&&other.ranged,"throw vs strike");
+   me.weapon=oldWeapon;me.ammo=oldAmmo;me.ranged=false;me.attackAnim=0;
+   me.pitch=0;me.critterKind=-1;
+   guest.ClearAvatars();
+   Debug.Log("BNU SPECTATOR POSE PASS");
+  }
+
   public void VerifyNetwork(){
    Host(4,IPAddress.Loopback);
    Ensure(listener!=null,"server");
@@ -202,6 +239,7 @@ namespace Bnu {
    Send(Command.Crouch,.1f);Send(0,.1f);Send(0,.1f);Send(0,.1f);
    Ensure(!remote.crouching&&guest.me.Duck==0,"stand replicated");
    Debug.Log("BNU CROUCH PEER PASS");
+   VerifySpectator(guest);
    Send(Command.Use,.1f);
    Ensure(remote.pen&&guest.me.pen&&!loot.Any(z=>z.kind==Item.Pen),"pickup");
    remote.ammo=15;remote.weapon=Item.Chalk;

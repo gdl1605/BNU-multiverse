@@ -34,7 +34,7 @@ namespace MidnightServer
         // Implemented only by the optional Unity integration fixture in Tests~.
         partial void OnPlayerAdded(Runner player);
 
-        public const int Version = 2179;
+        public const int Version = 2180;
         const double Dusk = Round.NightAt, WaveInterval = 40;
         const float StudyDuration = 12f;
         const int SwarmSize = 216;
@@ -1189,7 +1189,7 @@ namespace MidnightServer
             w.Write(Players.Count);
             foreach (var p in Players)
             {
-                w.Write(p.id); V(w, p.pos); w.Write(p.jumpY); w.Write(p.yaw); w.Write((int)p.round.State); w.Write(p.health); w.Write(p.serial); w.Write(p.duck); w.Write(p.crouching);
+                w.Write(p.id); V(w, p.pos); w.Write(p.jumpY); w.Write(p.yaw); w.Write((int)p.round.State); w.Write(p.health); w.Write(p.serial); w.Write(p.duck); w.Write(p.crouching); p.WritePose(w);
             }
             foreach(var bike in Map.bikes){V(w,bike.pos);w.Write(bike.yaw);w.Write((sbyte)bike.rider);}
             var a = self; var m = a.round;
