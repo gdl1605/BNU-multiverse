@@ -6194,7 +6194,7 @@
     }
   ],
   "midnight": {
-    "player": "assets/81471a0115f96aa023b7caf6.js",
+    "player": "assets/e71f80e99f7ecaf6f590199b.js",
     "manifest": {
       "version": 2,
       "totalMeshes": 795,
@@ -6417,8 +6417,8 @@
     "cover": "assets/a80fd942ec97633044c7eeab.jpg"
   },
   "viewer": "assets/viewer-AMI7M2PM.js",
-  "commit": "1dd1fc570638a3e874d79affcf02b1b9ae891d77",
+  "commit": "0f793a0684e1895da1a2c1da18e8140b8bca95e0",
   "project": "midnight",
-  "run": 348,
+  "run": 350,
   "attempt": 1
 }
