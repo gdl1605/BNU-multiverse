@@ -61,7 +61,7 @@ namespace Bnu
 #endif
 
     public sealed partial class CampusGame {
-        const int Port=27461,Version=2179;
+        const int Port=27461,Version=2180;
         const byte MsgCreateRoom=1,MsgJoinRoom=2,MsgControls=3,MsgRoomJoined=16,MsgSnapshot=17,MsgRoomError=18;
 
 #if !UNITY_WEBGL || UNITY_EDITOR
@@ -255,7 +255,7 @@ namespace Bnu
             w.Write(Match.Seconds);w.Write(time);w.Write(Wave);w.Write(nextWave);
             w.Write(players.Count);
             foreach(var p in players){
-                w.Write(p.id);V(w,p.pos);w.Write(p.jumpY);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);w.Write(p.duck);w.Write(p.crouching);
+                w.Write(p.id);V(w,p.pos);w.Write(p.jumpY);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);w.Write(p.duck);w.Write(p.crouching);p.WritePose(w);
             }
             foreach(var bike in Map.bikes){V(w,bike.pos);w.Write(bike.yaw);w.Write((sbyte)bike.rider);}
             var a=self;var m=a.round;
@@ -384,7 +384,7 @@ namespace Bnu
                 if(p==null){p=new Runner(id,seed,teamCount);players.Add(p);}
                 p.frame=stamp;p.pos=V(r);p.jumpY=r.ReadSingle();float angle=r.ReadSingle();
                 if(id==mine){if(me!=p)p.yaw=angle;me=p;}else p.yaw=angle;
-                p.round.Restore(seconds,(Mode)Count(r,6),0,0,0,0);p.health=r.ReadSingle();p.serial=r.ReadInt32();p.duck=Mathf.Clamp01(r.ReadSingle());p.crouching=r.ReadBoolean();
+                p.round.Restore(seconds,(Mode)Count(r,6),0,0,0,0);p.health=r.ReadSingle();p.serial=r.ReadInt32();p.duck=Mathf.Clamp01(r.ReadSingle());p.crouching=r.ReadBoolean();p.ReadPose(r,id==mine);
             }
             players.RemoveAll(p=>p.frame!=stamp);
             foreach(var player in players)player.ride=-1;

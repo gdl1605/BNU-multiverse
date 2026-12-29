@@ -120,13 +120,13 @@ def protocol():
         check_block(name + " player", writer, "w.Write(p.id);V(w,p.pos);",
                     ["w.Write(p.jumpY);"], "w.Write(p.yaw);")
         check_block(name + " crouch", writer, "w.Write(p.serial);",
-                    ["w.Write(p.duck);"], "w.Write(p.crouching);")
+                    ["w.Write(p.duck);", "w.Write(p.crouching);"], "p.WritePose(w);")
         end = "w.Write(crowd.Count);" if name == "Network" else "intcrowdCount="
         check_block(name + " writer", writer, "w.Write(a.cards.Count);", writes, end)
     reader = client.partition("void ReadSnapshot(")[2]
     check_block("Network player", reader, "p.pos=V(r);", ["p.jumpY=r.ReadSingle();"], "floatangle=r.ReadSingle();")
     check_block("Network crouch", reader, "p.serial=r.ReadInt32();",
-                ["p.duck=Mathf.Clamp01(r.ReadSingle());"], "p.crouching=r.ReadBoolean();")
+                ["p.duck=Mathf.Clamp01(r.ReadSingle());", "p.crouching=r.ReadBoolean();"], "p.ReadPose(r,id==mine);")
     check_block("Network reader", reader, "me.cardCount=r.ReadInt32();", reads, "for(inti=Count(r,1200);")
     return errors
 
@@ -151,4 +151,4 @@ if __name__ == "__main__":
         print(issue)
     if issues:
         sys.exit(1)
-    print("Knowledge checks passed." + (" Version, jump, crouch and skill/critter snapshot blocks checked." if args.protocol else " Protocol not tested."))
+    print("Knowledge checks passed." + (" Version, jump, crouch, visible pose and skill/critter snapshot blocks checked." if args.protocol else " Protocol not tested."))

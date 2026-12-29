@@ -105,6 +105,43 @@ namespace Bnu
         }
         public int ride=-1;
         public float velocity,jumpY,jumpVy;
+        // Public pose only. The first four slots are critters, then chalk, pen, book and empty.
+        public bool sprinting;
+        public int ReplicaSlot=7;
+        public int VisibleSlot {
+            get {
+                if(!Walking||ride>=0)return 7;
+                if(weapon==Item.Critter&&critterKind>=0&&critterKind<4)return critterKind;
+                if(weapon==Item.Chalk&&(ammo>0||attackAnim>0))return 4;
+                return weapon==Item.Pen?5:weapon==Item.Book?6:7;
+            }
+        }
+        public void WritePose(System.IO.BinaryWriter w){
+            int slot=VisibleSlot;
+            int flags=slot|(slot<4&&aiming?8:0)|(slot==6&&ranged&&attackAnim>0?16:0)|(sprinting?32:0);
+            w.Write((byte)flags);
+            w.Write((sbyte)Mathf.RoundToInt(Mathf.Clamp(pitch,-85f,85f)));
+            w.Write((byte)Mathf.RoundToInt(Mathf.Clamp01(attackAnim/.36f)*255));
+            w.Write((byte)Mathf.RoundToInt(Mathf.Clamp01((slot<4?critterReload:0)/CritterReloadTime)*255));
+        }
+        public void ReadPose(System.IO.BinaryReader r,bool self){
+            byte flags=r.ReadByte();
+            int tilt=r.ReadSByte();
+            byte attack=r.ReadByte(),reload=r.ReadByte();
+            // The viewer owns their camera and receives full inventory in the private block.
+            if(self)return;
+            int slot=ReplicaSlot=flags&7;
+            weapon=slot<4?Item.Critter:slot==4?Item.Chalk:slot==5?Item.Pen:slot==6?Item.Book:Item.Empty;
+            critterKind=slot<4?slot:-1;
+            aiming=slot<4&&(flags&8)!=0;
+            ranged=slot==4||(slot==6&&(flags&16)!=0);
+            sprinting=(flags&32)!=0;
+            pitch=Mathf.Clamp(tilt,-85,85);
+            attackAnim=attack*(.36f/255);
+            critterReload=reload*(CritterReloadTime/255);
+        }
+
+
         public bool crouching;
         public float duck;
         public float Duck=>duck*duck*(3f-2f*duck);
@@ -166,7 +203,7 @@ namespace Bnu
             bool moving=v.sqrMagnitude>.04f;
             bool wantsRun=duck==0&&moving&&input.Has(Command.Run);
             if(energy<=0.01f){energy=0;exhausted=true;}
-            bool run=wantsRun&&!exhausted&&energy>0.01f;
+            bool run=sprinting=wantsRun&&!exhausted&&energy>0.01f;
             if(run){
                 energy=Mathf.Max(0,energy-(coffee>0?4:8)*dt);
                 if(energy<=0.01f){energy=0;exhausted=true;}
@@ -178,6 +215,7 @@ namespace Bnu
             pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?5.6f:3.2f)*aimSlow));
         }
         public void StepTimers(float dt){
+            sprinting=false;
             coffee=Mathf.Max(0,coffee-dt);math=Mathf.Max(0,math-dt);cooldown=Mathf.Max(0,cooldown-dt);timeLeft=Mathf.Max(0,timeLeft-dt);
             grace=Mathf.Max(0,grace-dt);hitTimer=Mathf.Max(0,hitTimer-dt);flash=Mathf.Max(0,flash-dt);attackAnim=Mathf.Max(0,attackAnim-dt);forecast=Mathf.Max(0,forecast-dt);
             bioCd=Mathf.Max(0,bioCd-dt);aiCd=Mathf.Max(0,aiCd-dt);selfStun=Mathf.Max(0,selfStun-dt);

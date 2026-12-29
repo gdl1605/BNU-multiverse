@@ -9,7 +9,12 @@ namespace Bnu
         {
             public GameObject go;
             public RigJoints rig;
-            public float phase;
+            public float phase,speed,run,aim,raise,tuck,age=10;
+            public int serial,slot=7;
+            public GameObject prop;
+            public Transform body,left,right;
+            public Renderer skin;
+            public Runner owner;
         }
         readonly Dictionary<int,PlayerAvatar> models=new Dictionary<int,PlayerAvatar>();
         GameObject held,rideRig;Item displayed;int rideRigKind=-1,displayedCritterKind=-1;
@@ -77,12 +82,16 @@ namespace Bnu
             var g=new GameObject("P"+(p.id+1));g.transform.SetParent(transform);
             var rig=CharacterRig.BuildHuman(Map,g.transform,p.team==me.team?ActorRole.PlayerAlly:ActorRole.PlayerEnemy);
             g.transform.position=p.pos;
-            return new PlayerAvatar{go=g,rig=rig,phase=p.id*1.3f};
+            return new PlayerAvatar{go=g,rig=rig,owner=p,serial=p.serial,phase=p.id*1.3f};
         }
         void ShowPlayers(float dt){
             foreach(var p in players){
                 if(me==p||!p.Walking)continue;
-                if(!models.TryGetValue(p.id,out var av))models.Add(p.id,av=Actor(p));
+                if(!models.TryGetValue(p.id,out var av)||av.owner!=p){
+                    if(av!=null){av.go.SetActive(false);Destroy(av.go);}
+                    models[p.id]=av=Actor(p);
+                }
+                if(!av.go.activeSelf){av.serial=p.serial;av.speed=av.run=0;av.age=10;}
                 av.go.SetActive(true);
                 var t=av.go.transform;
                 Vector3 prev=t.position;
@@ -93,15 +102,17 @@ namespace Bnu
                 av.rig.leftLeg.localPosition=new Vector3(-.103f,.857f-drop,0);
                 av.rig.rightLeg.localPosition=new Vector3(.103f,.857f-drop,0);
                 if(p.ride>=0){
+                    EquipAvatar(av,7);
+                    av.speed=av.run=0;av.serial=p.serial;
                     var bike=Map.bikes[p.ride];t.rotation=Quaternion.Euler(0,bike.yaw,0);
                     t.position=bike.pos+t.rotation*RiderSeat;
                     RiderPose(av.rig,bike.electric,crankAngles[p.ride]);
                     continue;
                 }
-                float spd=dt>0.0001f?(t.position-prev).magnitude/dt:0f;
-                float amp=Mathf.Clamp01(spd/5.2f);
-                if(amp>0.05f)av.phase+=dt*(7.5f+amp*3.5f);
-                CharacterRig.Stride(av.rig,av.phase,amp,p.Duck);
+                Vector3 shift=t.position-prev;
+                shift.y=0;
+                float distance=shift.magnitude;
+                AnimateAvatar(av,p,dt,distance>2?0:distance);
             }
             foreach(var kv in models)if(!players.Exists(q=>q.id==kv.Key&&q.Walking))kv.Value.go.SetActive(false);
             if(displayed!=me.weapon||(displayed==Item.Critter&&displayedCritterKind!=me.critterKind)){
