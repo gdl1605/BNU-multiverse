@@ -8,12 +8,12 @@ namespace Bnu
     {
         public static readonly KeyCode[] Actions = {
             KeyCode.W,KeyCode.S,KeyCode.A,KeyCode.D,KeyCode.LeftShift,KeyCode.Space,
-            KeyCode.E,KeyCode.F,KeyCode.C,KeyCode.Mouse0,KeyCode.Mouse1,KeyCode.R,
-            KeyCode.Alpha1,KeyCode.Alpha2,KeyCode.Alpha3,KeyCode.Alpha4,KeyCode.J,KeyCode.Tab,KeyCode.M
+            KeyCode.E,KeyCode.F,KeyCode.V,KeyCode.Mouse0,KeyCode.Mouse1,KeyCode.R,
+            KeyCode.Alpha1,KeyCode.Alpha2,KeyCode.Alpha3,KeyCode.Alpha4,KeyCode.J,KeyCode.Tab,KeyCode.M,KeyCode.C
         };
         public static readonly string[] Names = {
             "前进","后退","向左","向右","冲刺","跳跃","交互 / 自学","骑车","喝咖啡",
-            "攻击","瞄准 / 投书","换弹 / 换书","粉笔","签字笔","课本","小怪","技能轮盘","课表","地图"
+            "攻击","瞄准 / 投书","换弹 / 换书","粉笔","签字笔","课本","小怪","技能轮盘","课表","地图","下蹲"
         };
         const string Pref="midnight.keys.1.";
         static readonly Dictionary<KeyCode,KeyCode> keys=new Dictionary<KeyCode,KeyCode>();
@@ -30,10 +30,19 @@ namespace Bnu
         }
         public static void Load(){
             keys.Clear();
+            bool legacy=!PlayerPrefs.HasKey(Pref+KeyCode.V);
             foreach(var action in Actions){
-                var k=(KeyCode)PlayerPrefs.GetInt(Pref+action,(int)action);
+                if(legacy&&action==KeyCode.C)continue;
+                var previous=legacy&&action==KeyCode.V?KeyCode.C:action;
+                var k=(KeyCode)PlayerPrefs.GetInt(Pref+previous,(int)previous);
                 if(!Allowed.Contains(k)||keys.ContainsValue(k)){Defaults();return;}
                 keys[action]=k;
+            }
+            if(legacy){
+                // Preserve custom coffee keys and any reassigned C or V.
+                if(keys[KeyCode.V]==KeyCode.C&&!keys.ContainsValue(KeyCode.V))keys[KeyCode.V]=KeyCode.V;
+                keys[KeyCode.C]=!keys.ContainsValue(KeyCode.C)?KeyCode.C:
+                    !keys.ContainsValue(KeyCode.V)?KeyCode.V:Allowed.Find(k=>!keys.ContainsValue(k));
             }
         }
         public static void Defaults(){foreach(var a in Actions)keys[a]=a;}

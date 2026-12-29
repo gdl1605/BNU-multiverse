@@ -2,6 +2,10 @@
 
 ## 当前任务
 
+v34 [自然步态与蹲姿](Plans/Natural-stride.md)已接入正式工程，本地回归和浏览器验证通过。C 切换蹲姿，V 喝咖啡。协议 2179 需要使用同版客户端，未部署独立房间服务。
+
+## 上一版本
+
 v33 [月夜加载页](Plans/Loading.md)完成构建和本地复核。网页启动与 Unity 共用一条进度线，失败可重试。发布状态见[在线记录](https://snapulse.cn/bnu/p/midnight/release.json)。
 
 ## 已完成

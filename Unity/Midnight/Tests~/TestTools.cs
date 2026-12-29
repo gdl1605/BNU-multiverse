@@ -53,6 +53,15 @@ namespace Bnu {
    me.pos=P(0,41);me.input.x=me.input.z=0;me.input.buttons=Command.Jump;me.Move(.01f,Map);
    float peak=0;for(int ji=0;ji<60;ji++){me.input.buttons=0;me.Move(.01f,Map);if(me.jumpY>peak)peak=me.jumpY;}
    Ensure(peak>=.28f&&peak<=.32f&&me.jumpY==0,"jump 30cm "+peak);
+   me.input=new Command{buttons=Command.Crouch|Command.Run|Command.Jump};
+   for(int i=0;i<4;i++){me.Move(.1f,Map);me.input.ClearEdges();}
+   Ensure(me.crouching&&me.Duck==1&&me.jumpY==0,"crouch toggle and jump gate");
+   me.input.z=1;var startDuck=me.pos;me.Move(.1f,Map);
+   Ensure(Mathf.Abs((me.pos-startDuck).magnitude-.1664f)<.01f,"crouch speed");
+   me.input=new Command{buttons=Command.Crouch};
+   for(int i=0;i<4;i++){me.Move(.1f,Map);me.input.ClearEdges();}
+   Ensure(!me.crouching&&me.Duck==0,"stand");
+   Debug.Log("BNU STRIDE PASS");
    me.pos=P(0,41);me.ammo=2;me.weapon=Item.Chalk;me.cooldown=0;me.input.buttons=Command.Hit;EquipAndAttack(me);StepChalks(.2f);Ensure(!b.rooted&&me.ammo==1&&b.health==100,"stun");
    me.weapon=Item.Book;me.bookOwned=true;me.cooldown=0;me.input.buttons=Command.Throw;EquipAndAttack(me);
    Ensure(me.ranged&&me.cooldown>1,"book throw");
@@ -155,6 +164,21 @@ namespace Bnu {
    SkipTo(Round.Night);Simulate(.05f);
    Ensure(Match.IsNight&&Vector3.Distance(me.pos,Spawn)<2.5f&&me.grace>=4.5f,"21:30 teleport to spawn "+me.pos);
    Ensure(pendingBeasts+CountEnemies()>=200,"21:30 monster sea "+pendingBeasts+"/"+CountEnemies());
+   Restart();
+   for(int kind=0;kind<4;kind++){
+    me.weapon=Item.Critter;me.critterKind=kind;me.critterMag=3;me.cooldown=0;
+    ShowPlayers(.016f);StrideFrame(.016f);
+    Ensure(held&&critRenderer&&freeRight.gameObject.activeSelf&&!critHandL.gameObject.activeSelf,"one handed");
+    me.input=new Command{buttons=Command.Hit};EquipAndAttack(me);
+    float peakGrip=0;
+    for(int i=0;i<25;i++){
+     ShowPlayers(.016f);StrideFrame(.016f);peakGrip=Mathf.Max(peakGrip,squeeze);
+    }
+    Ensure(peakGrip>.95f&&squeeze<.01f&&me.critterMag==2,"squeeze "+kind);
+   }
+   me.weapon=Item.Empty;ShowPlayers(.016f);StrideFrame(.016f);
+   Ensure(!held,"no last frame after switching");
+   Debug.Log("BNU HELD POSE PASS");
    Debug.Log("BNU GAMEPLAY PASS");
    Restart();
   }
@@ -173,6 +197,11 @@ namespace Bnu {
     guest.SendControls(dt);System.Threading.Thread.Sleep(5);Pump();Simulate(dt);
     Broadcast(dt);System.Threading.Thread.Sleep(5);guest.Pump();
    }
+   Send(Command.Crouch,.1f);Send(0,.1f);Send(0,.1f);
+   Ensure(remote.crouching&&guest.me.crouching&&guest.me.Duck==1,"crouch replicated");
+   Send(Command.Crouch,.1f);Send(0,.1f);Send(0,.1f);Send(0,.1f);
+   Ensure(!remote.crouching&&guest.me.Duck==0,"stand replicated");
+   Debug.Log("BNU CROUCH PEER PASS");
    Send(Command.Use,.1f);
    Ensure(remote.pen&&guest.me.pen&&!loot.Any(z=>z.kind==Item.Pen),"pickup");
    remote.ammo=15;remote.weapon=Item.Chalk;

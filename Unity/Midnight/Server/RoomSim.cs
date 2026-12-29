@@ -34,7 +34,7 @@ namespace MidnightServer
         // Implemented only by the optional Unity integration fixture in Tests~.
         partial void OnPlayerAdded(Runner player);
 
-        public const int Version = 2178;
+        public const int Version = 2179;
         const double Dusk = Round.NightAt, WaveInterval = 40;
         const float StudyDuration = 12f;
         const int SwarmSize = 216;
@@ -156,7 +156,7 @@ namespace MidnightServer
                 yaw = Bounded(r, 360f),
                 pitch = Bounded(r, 85f)
             };
-            cmd.buttons |= p.input.buttons & (Use | Next | One | Two | Three | Four | Cast | Drink | Ride | Jump | SkillBio | SkillEdu | SkillEng | SkillAI | SkillAstro);
+            cmd.buttons |= p.input.buttons & (Use | Next | One | Two | Three | Four | Cast | Drink | Ride | Jump | Crouch | SkillBio | SkillEdu | SkillEng | SkillAI | SkillAstro);
             p.input = cmd;
         }
 
@@ -177,7 +177,7 @@ namespace MidnightServer
                     if (p.Walking && p.ride<0) EquipAndAttack(p);
                 }
                 p.input.ClearEdges();
-                Mode before = r.State; r.Tick(dt);
+                Mode before = r.State; r.Tick(dt); if (!p.Walking) p.Stand();
                 if (before != Mode.Walk && p.Walking)
                 {
                     p.pos = Doors[r.Room < 0 ? 4 : r.Room] + Vector3.back * 2; p.grace = 6;
@@ -467,8 +467,8 @@ namespace MidnightServer
             var q = Quaternion.Euler(p.pitch, p.yaw, 0);
             var fwd = q * Vector3.forward;
             var right = q * new Vector3(1, 0, 0);
-            var eye = p.pos + Vector3.up * (1.62f + p.jumpY);
-            var origin = p.pos + Vector3.up * (1.46f + p.jumpY) + fwd * .35f + right * .14f;
+            var eye = p.pos + Vector3.up * (1.62f + p.EyeOffset);
+            var origin = p.pos + Vector3.up * (1.46f + p.EyeOffset) + fwd * .35f + right * .14f;
             var dir = ((eye + fwd * 14f) - origin).normalized;
             var vel = dir * ChalkSpeed + Vector3.up * ChalkUp;
             chalks.Add(new ChalkShot { owner = p, pos = origin, vel = vel });
@@ -494,7 +494,7 @@ namespace MidnightServer
                     {
                         if (target == s.owner || target.team == s.owner.team || !target.Walking || target.grace > 0) continue;
                         float ty = next.y - (target.pos.y + target.jumpY);
-                        if (ty < -0.05f || ty > 1.82f) continue;
+                        if (ty < -0.05f || ty > 1.82f - .54f * target.Duck) continue;
                         float dx = next.x - target.pos.x, dz = next.z - target.pos.z;
                         if (dx * dx + dz * dz <= 0.48f * 0.48f)
                         {
@@ -560,7 +560,7 @@ namespace MidnightServer
                 }
                 p.aiming = p.critterReload <= 0f && input.Has(Throw);
                 if (p.critterReload > 0f || p.cooldown > 0f || !input.Has(Hit) || p.critterMag <= 0) return;
-                var cOrigin = p.pos + Vector3.up * (1.62f + p.jumpY);
+                var cOrigin = p.pos + Vector3.up * (1.62f + p.EyeOffset);
                 if (p.critterKind == 3)
                 {
                     p.critterMag--;
@@ -587,7 +587,7 @@ namespace MidnightServer
                         }
                         Runner rPlayer = null; Walker rNpc = null;
                         foreach (var target in Players)
-                            if (target.team != p.team && target.Walking && target.grace <= 0 && PLock(target.pos, .37f, .98f)) rPlayer = target;
+                            if (target.team != p.team && target.Walking && target.grace <= 0 && PLock(target.pos + Vector3.up * target.jumpY, .37f, target.HitCentre)) rPlayer = target;
                         foreach (var a in crowd)
                         {
                             if (a.student || a.warden || a.health <= 0) continue;
@@ -633,7 +633,7 @@ namespace MidnightServer
                 }
                 Runner cPlayer = null; Walker cNpc = null;
                 foreach (var target in Players)
-                    if (target.team != p.team && target.Walking && target.grace <= 0 && CLock(target.pos, .37f, .98f)) cPlayer = target;
+                    if (target.team != p.team && target.Walking && target.grace <= 0 && CLock(target.pos + Vector3.up * target.jumpY, .37f, target.HitCentre)) cPlayer = target;
                 foreach (var a in crowd)
                 {
                     if (a.student || a.warden || a.health <= 0) continue;
@@ -668,7 +668,7 @@ namespace MidnightServer
                 return;
             }
             p.cooldown = attack.interval; p.attackAnim = .23f; p.serial++;
-            var origin = p.pos + Vector3.up * 1.55f;
+            var origin = p.pos + Vector3.up * (1.55f + p.EyeOffset);
             var forward = Quaternion.Euler(p.pitch, p.yaw, 0) * Vector3.forward;
             float best = attack.reach;
             bool LockOn(Vector3 pos, float radius, float height)
@@ -683,7 +683,7 @@ namespace MidnightServer
             }
             Runner player = null; Walker npc = null;
             foreach (var target in Players)
-                if (target.team != p.team && target.Walking && target.grace <= 0 && LockOn(target.pos, .37f, .98f)) player = target;
+                if (target.team != p.team && target.Walking && target.grace <= 0 && LockOn(target.pos + Vector3.up * target.jumpY, .37f, target.HitCentre)) player = target;
             foreach (var a in crowd)
             {
                 if (a.student || a.warden || a.health <= 0) continue;
@@ -843,7 +843,7 @@ namespace MidnightServer
                 {
                     if (p.round.Finished) continue;
                     p.Park(Map);
-                    p.study = 0; p.jumpY = 0; p.jumpVy = 0;
+                    p.Stand(); p.study = 0; p.jumpY = 0; p.jumpVy = 0;
                     if (p.round.State == Mode.Lesson || p.round.State == Mode.Forced || p.round.State == Mode.Lecture)
                         p.round.Restore(p.round.Seconds, Mode.Walk, 0, 0, 0, 0);
                     p.pos = Campus.Starts[p.team] + P((p.id / TeamCount) * 1.65f, 0);
@@ -1189,7 +1189,7 @@ namespace MidnightServer
             w.Write(Players.Count);
             foreach (var p in Players)
             {
-                w.Write(p.id); V(w, p.pos); w.Write(p.jumpY); w.Write(p.yaw); w.Write((int)p.round.State); w.Write(p.health); w.Write(p.serial);
+                w.Write(p.id); V(w, p.pos); w.Write(p.jumpY); w.Write(p.yaw); w.Write((int)p.round.State); w.Write(p.health); w.Write(p.serial); w.Write(p.duck); w.Write(p.crouching);
             }
             foreach(var bike in Map.bikes){V(w,bike.pos);w.Write(bike.yaw);w.Write((sbyte)bike.rider);}
             var a = self; var m = a.round;

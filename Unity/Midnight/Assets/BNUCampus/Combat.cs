@@ -33,8 +33,8 @@ namespace Bnu
             var q=Quaternion.Euler(p.pitch,p.yaw,0);
             var fwd=q*Vector3.forward;
             var right=q*Vector3.right;
-            var eye=p.pos+Vector3.up*(1.62f+p.jumpY);
-            origin=p.pos+Vector3.up*(1.46f+p.jumpY)+fwd*.35f+right*.14f;
+            var eye=p.pos+Vector3.up*(1.62f+p.EyeOffset);
+            origin=p.pos+Vector3.up*(1.46f+p.EyeOffset)+fwd*.35f+right*.14f;
             var dir=((eye+fwd*14f)-origin).normalized;
             velocity=dir*ChalkSpeed+Vector3.up*ChalkUp;
         }
@@ -49,7 +49,7 @@ namespace Bnu
             var fwd=q*Vector3.forward;
             var right=q*Vector3.right;
             var up=q*Vector3.up;
-            Vector3 muzzle=p.pos+Vector3.up*(1.62f+p.jumpY)+fwd*.58f+(p.aiming?up*(-.04f):(right*.18f-up*.14f));
+            Vector3 muzzle=p.pos+Vector3.up*(1.62f+p.EyeOffset)+fwd*.58f+(p.aiming?up*(-.04f):(right*.18f-up*.14f));
             Color col=p.critterKind==1?new Color(1f,.58f,.78f):p.critterKind==2?new Color(.98f,.92f,.68f):p.critterKind==3?new Color(.74f,.92f,1f):new Color(1f,.86f,.28f);
             var g=Map.Part(PrimitiveType.Sphere,muzzle,new Vector3(.055f,.055f,.24f),col);
             Vector3 d=targetPt-muzzle;
@@ -90,7 +90,7 @@ namespace Bnu
                     foreach(var target in players){
                         if(target==s.owner||target.team==s.owner.team||!target.Walking||target.grace>0)continue;
                         float ty=next.y-(target.pos.y+target.jumpY);
-                        if(ty<-0.05f||ty>1.82f)continue;
+                        if(ty<-0.05f||ty>1.82f-.54f*target.Duck)continue;
                         float dx=next.x-target.pos.x,dz=next.z-target.pos.z;
                         if(dx*dx+dz*dz<=0.48f*0.48f){
                             Damage(target,attack.damage);
@@ -153,7 +153,7 @@ namespace Bnu
                 }
                 p.aiming=p.critterReload<=0f&&input.Has(Throw);
                 if(p.critterReload>0f||p.cooldown>0f||!input.Has(Hit)||p.critterMag<=0)return;
-                var cOrigin=p.pos+Vector3.up*(1.62f+p.jumpY);
+                var cOrigin=p.pos+Vector3.up*(1.62f+p.EyeOffset);
                 if(p.critterKind==3){
                     // 奶鼠喷子：一次发射 3 发散射弹丸，近距离（<=7.5m）每发 35 伤害（3×35=105 一枪秒杀），距离越远散射越开、单弹伤害线性衰减至 10
                     p.critterMag--;
@@ -178,7 +178,7 @@ namespace Bnu
                         }
                         Runner rPlayer=null;Walker rNpc=null;
                         foreach(var target in players){
-                            if(target.team!=p.team&&target.Walking&&target.grace<=0&&PelletLock(target.pos,.37f,.98f))rPlayer=target;
+                            if(target.team!=p.team&&target.Walking&&target.grace<=0&&PelletLock(target.pos+Vector3.up*target.jumpY,.37f,target.HitCentre))rPlayer=target;
                         }
                         foreach(var a in crowd){
                             if(a.student||a.warden||a.health<=0)continue;
@@ -225,7 +225,7 @@ namespace Bnu
                 }
                 Runner cPlayer=null;Walker cNpc=null;
                 foreach(var target in players){
-                    if(target.team!=p.team&&target.Walking&&target.grace<=0&&CritterLock(target.pos,.37f,.98f))cPlayer=target;
+                    if(target.team!=p.team&&target.Walking&&target.grace<=0&&CritterLock(target.pos+Vector3.up*target.jumpY,.37f,target.HitCentre))cPlayer=target;
                 }
                 foreach(var a in crowd){
                     if(a.student||a.warden||a.health<=0)continue;
@@ -264,7 +264,7 @@ namespace Bnu
                 return;
             }
             p.cooldown=attack.interval;p.attackAnim=.23f;p.serial++;
-            var origin=p.pos+Vector3.up*1.55f;
+            var origin=p.pos+Vector3.up*(1.55f+p.EyeOffset);
             var forward=Quaternion.Euler(p.pitch,p.yaw,0)*Vector3.forward;
             float best=attack.reach;
             bool LockOn(Vector3 pos,float radius,float height){
@@ -278,7 +278,7 @@ namespace Bnu
             }
             Runner player=null;Walker npc=null;
             foreach(var target in players){
-                if(target.team!=p.team && target.Walking && target.grace<=0 && LockOn(target.pos,.37f,.98f))player=target;
+                if(target.team!=p.team && target.Walking && target.grace<=0 && LockOn(target.pos+Vector3.up*target.jumpY,.37f,target.HitCentre))player=target;
             }
             foreach(var a in crowd){
                 if(a.student||a.warden||a.health<=0)continue;

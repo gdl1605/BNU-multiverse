@@ -122,7 +122,7 @@ namespace Bnu
                 Box(x,656,296*stamina*.01f,4,me.exhausted?Danger:Gold);
             }
             if(hp<99.9f)RightLabel(x-55,653,48,Mathf.CeilToInt(hp).ToString(),17,White);
-            string sub=me.stained?"去教三楼":me.cup?Key(KeyCode.C)+"  喝咖啡":me.exhausted?"体力耗尽":me.coffee>0?"咖啡   "+Mathf.CeilToInt(me.coffee)+" s":"";
+            string sub=me.stained?"去教三楼":me.cup?Key(KeyCode.V)+"  喝咖啡":me.crouching?"蹲行":me.exhausted?"体力耗尽":me.coffee>0?"咖啡   "+Mathf.CeilToInt(me.coffee)+" s":"";
             if(sub!="")Center(681,sub,13,Gold);
         }
         Camera miniCam;

@@ -18,9 +18,10 @@ namespace Bnu
         GameObject[] arcDots;
         Material arcMat;
         void ClearAvatars(){
+            ResetStride();
             foreach(var a in models.Values)if(a.go)Destroy(a.go);
             models.Clear();
-            if(held)Destroy(held);displayed=Item.Empty;displayedCritterKind=-1;critBody=critHandL=critHandR=null;critRenderer=null;
+            if(held){held.SetActive(false);Destroy(held);held=null;}displayed=Item.Empty;displayedCritterKind=-1;critBody=critHandL=critHandR=null;critRenderer=null;
             if(rideRig)Destroy(rideRig);rideRigKind=-1;
             if(arcDots!=null){foreach(var d in arcDots)if(d)Destroy(d);arcDots=null;}
             if(arcMat){Destroy(arcMat);arcMat=null;}
@@ -88,6 +89,9 @@ namespace Bnu
                 Vector3 goal=p.pos+Vector3.up*p.jumpY;
                 t.position=Vector3.Distance(t.position,goal)>6?goal:Vector3.Lerp(t.position,goal,dt*24);
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
+                float drop=.46f*p.Duck;
+                av.rig.leftLeg.localPosition=new Vector3(-.103f,.857f-drop,0);
+                av.rig.rightLeg.localPosition=new Vector3(.103f,.857f-drop,0);
                 if(p.ride>=0){
                     var bike=Map.bikes[p.ride];t.rotation=Quaternion.Euler(0,bike.yaw,0);
                     t.position=bike.pos+t.rotation*RiderSeat;
@@ -97,11 +101,11 @@ namespace Bnu
                 float spd=dt>0.0001f?(t.position-prev).magnitude/dt:0f;
                 float amp=Mathf.Clamp01(spd/5.2f);
                 if(amp>0.05f)av.phase+=dt*(7.5f+amp*3.5f);
-                CharacterRig.Stride(av.rig,av.phase,amp);
+                CharacterRig.Stride(av.rig,av.phase,amp,p.Duck);
             }
             foreach(var kv in models)if(!players.Exists(q=>q.id==kv.Key&&q.Walking))kv.Value.go.SetActive(false);
             if(displayed!=me.weapon||(displayed==Item.Critter&&displayedCritterKind!=me.critterKind)){
-                if(held)Destroy(held);
+                if(held){held.SetActive(false);Destroy(held);held=null;}
                 displayed=me.weapon;
                 displayedCritterKind=displayed==Item.Critter?me.critterKind:-1;
                 critBody=critHandL=critHandR=null;critRenderer=null;
